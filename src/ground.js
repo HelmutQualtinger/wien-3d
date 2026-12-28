@@ -1,3 +1,7 @@
+/* ---------------- Jonas-Reindl (Schottentor): the ground is left open over the oval of the two-storey tram loop and over its ramp (metres; see reindl.js) ---------------- */
+const REINDL = { x: -400, u: 2171, a: [0.829, 0.559], h: 11.2, r: 25.5, ramp: [-400, 2251, -462, 2340, 4.2],
+  inside(x, u, m = 0) { const seg = (ax, au, bx, bu) => { const dx = bx - ax, du = bu - au, t = Math.max(0, Math.min(1, ((x - ax) * dx + (u - au) * du) / (dx * dx + du * du))); return Math.hypot(x - ax - dx * t, u - au - du * t); };
+    const [cx, cu] = this.a, h = this.h, [ax, au, bx, bu, w] = this.ramp; return seg(this.x - cx * h, this.u - cu * h, this.x + cx * h, this.u + cu * h) < this.r + m || seg(ax, au, bx, bu) < w + m; } };
 /* ---------------- Ground: terrain grid (10 m) with a painted map of parks, paths, squares and pavements; a coarse skirt and the hills of the Vienna Woods outside ---------------- */
 {
   const nx = TER.nx, nu = TER.nu, X0 = TER.x0, U0 = TER.u0, WX = (nx - 1) * TER.step, WU = (nu - 1) * TER.step;

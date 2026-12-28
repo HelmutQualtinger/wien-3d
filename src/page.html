@@ -646,6 +646,11 @@ function cityShader(mat, kind) {
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
         varying vec3 vCityP; varying vec3 vCityN; uniform sampler2D uCity; uniform vec4 uCityBox; uniform float uMidU; ${SKY_GLSL}
         vec3 cityLight() { return texture2D(uCity, (vec2(vCityP.x, uMidU - vCityP.z) - uCityBox.xy) / uCityBox.zw).rgb; }` + (kind === 'road' ? ' varying vec3 vRoad;' : ''));
+    if (kind !== 'wall') { const R = REINDL, f = v => v.toFixed(5), [ax, au, bx, bu, w] = R.ramp;      // open over the Jonas-Reindl
+      sh.fragmentShader = sh.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+        { vec2 q = vec2(vCityP.x, uMidU - vCityP.z) * 100.0, d = q - vec2(${f(R.x)}, ${f(R.u)}), ax = vec2(${f(R.a[0])}, ${f(R.a[1])}); float s = clamp(dot(d, ax), ${f(-R.h)}, ${f(R.h)});
+          vec2 p0 = vec2(${f(ax)}, ${f(au)}), e = vec2(${f(bx)}, ${f(bu)}) - p0, r = q - p0; float t = clamp(dot(r, e) / dot(e, e), 0.0, 1.0);
+          if (length(d - ax * s) < ${f(R.r)} || length(r - e * t) < ${f(w)}) discard; }`); }
     const base = { ground: `{ float d = distance(vCityP, cameraPosition), n1 = texture2D(uNoise, vCityP.xz * 0.045).r, n2 = texture2D(uNoise, mat2(0.6, 0.8, -0.8, 0.6) * vCityP.xz * 0.37 + 0.3).r, n3 = 0.5 * (texture2D(uNoise, mat2(0.8, 0.6, -0.6, 0.8) * vCityP.xz * 3.1).r + texture2D(uNoise, mat2(0.28, 0.96, -0.96, 0.28) * vCityP.xz * 7.7).r);
             float k = 1.0 + (n1 - 0.5) * 0.42 * smoothstep(220.0, 50.0, d) + (n2 - 0.5) * 0.30 * smoothstep(70.0, 12.0, d) + (n3 - 0.5) * 0.34 * smoothstep(9.0, 1.0, d); diffuseColor.rgb *= k * mix(vec3(1.03, 0.97, 0.90), vec3(0.97, 1.0, 1.02), n1); }`,
       road: `{ float d = distance(vCityP, cameraPosition), n1 = texture2D(uNoise, vCityP.xz * 1.3).r, n3 = texture2D(uNoise, vCityP.xz * 17.0).r;

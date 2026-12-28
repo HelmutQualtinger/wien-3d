@@ -36,6 +36,7 @@ const LANDMARKS = [
   { key: 'theseus', name: 'Theseustempel (Volksgarten)', dist: 0.55, h: 0.05, turn: 0.55, el: 0.14, solid: 0 },
   { key: 'volkst', name: 'Volkstheater', dist: 1.2, h: 0.13, turn: 0.4, el: 0.25, solid: 22 },
   { key: 'rossau', name: 'Rossauer Kaserne', dist: 3.0, h: 0.1, turn: 0.3, el: 0.4, solid: 22 },
+  { key: 'reindl', name: 'Jonas-Reindl (Schottentor)', dist: 1.0, h: 0.02, turn: 0.25, el: 0.62, solid: 0 },
   { key: 'synag', name: 'Synagoge (Stadttempel)', dist: 0.22, h: 0.055, turn: 1.32, el: 0, solid: 0, at: [7, -2] }];
 /* metres in the frame of a sight -> x, u in units */
 const SITE_AT = (key, lx, lz) => { const s = DATA.sites[key], b = s.b * Math.PI / 180, c = Math.cos(b), n = Math.sin(b); return [(s.x - lx * c + lz * n) / 100, (s.u + lx * n + lz * c) / 100]; };
