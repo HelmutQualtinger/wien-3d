@@ -33,7 +33,7 @@ const LANDMARKS = [
   { key: 'amal', name: 'Hofburg: Amalienburg', dist: 1.0, h: 0.14, turn: 0.3, el: 0.4, solid: 26 },
   { key: 'leop', name: 'Hofburg: Leopoldinischer Trakt', dist: 1.5, h: 0.14, turn: 0.35, el: 0.22, solid: 25 },
   { key: 'fest', name: 'Hofburg: Festsaaltrakt', dist: 1.5, h: 0.14, turn: -0.3, el: 0.25, solid: 26 },
-  { key: 'synag', name: 'Synagoge (Stadttempel)', dist: 0.46, h: 0.32, turn: 0.35, el: 0.82, solid: 0 }];
+  { key: 'synag', name: 'Synagoge (Stadttempel)', dist: 0.22, h: 0.055, turn: 1.32, el: 0, solid: 0, at: [7, -2] }];
 /* metres in the frame of a sight -> x, u in units */
 const SITE_AT = (key, lx, lz) => { const s = DATA.sites[key], b = s.b * Math.PI / 180, c = Math.cos(b), n = Math.sin(b); return [(s.x - lx * c + lz * n) / 100, (s.u + lx * n + lz * c) / 100]; };
 const SITE_LOC = (key, x, u) => { const s = DATA.sites[key], b = s.b * Math.PI / 180, c = Math.cos(b), n = Math.sin(b), dx = x * 100 - s.x, du = u * 100 - s.u; return [-dx * c + du * n, dx * n + du * c]; };

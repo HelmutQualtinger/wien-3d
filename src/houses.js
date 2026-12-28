@@ -177,6 +177,7 @@ const HOUSE_STATS = {};
     } else H.flat(rings, top, st === 0 ? wall : tmp.copy(METAL[2]).lerp(WHITE, 0.25).clone(), code(L.gravel), j);
   }
   const SKIP_B = new Set([4887, 4889, 4893, 4894, 4895, 4906, 5035, 5036, 5037, 5038, 5088, 5091]);       // replaced by custom Hofburg wings in sights_hofburg.js
+  { const b = DATA.b[789] = DATA.b[789].slice(), w = b[7][0]; b[1] = 200; b[7] = [w.slice(0, 2) + '1' + w.slice(3)]; }      // Stadttempel: the street wing (front and roof) is modelled in BUILD.synag
   for (let i = 0; i < DATA.b.length; i++) if (!SKIP_B.has(i)) house(DATA.b[i], true);
   HOUSE_STATS.real = DATA.b.length;
   // beyond the edge of the data: schematic blocks (invented, only as a background)

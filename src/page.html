@@ -133,6 +133,7 @@
   #mDesc { margin: 0 0 8px; }
   #mCred { color: var(--panel-muted); font-size: 11px; }
 </style>
+<script data-goatcounter="https://helmutqualtinger.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </head>
 <body>
 <div id="dock">
@@ -144,11 +145,11 @@
     <label><input type="checkbox" id="optFx" checked> Light effects (glow, colours)</label>
     <label><input type="checkbox" id="optStreets" checked> Streets and avenues</label>
     <label><input type="checkbox" id="optLabels" checked> Labels</label>
-    <label><input type="checkbox" id="optTraffic" checked> Traffic (trams, buses, cars)</label>
-    <label><input type="checkbox" id="optSound" checked> Sound effects (fountain, fireworks)</label>
+    <label><input type="checkbox" id="optTraffic" checked> Traffic (trams, fiakers, cars)</label>
+    <label><input type="checkbox" id="optSound" checked> Sound effects (fountain, fireworks, hooves)</label>
     <label><input type="checkbox" id="optRadio" checked> Radio during the ride</label>
-    <label style="padding-left:22px"><select id="optStation" aria-label="Radio station"><option value="oe1">ORF Ö1</option><option value="wien">ORF Radio Wien</option><option value="oe3">ORF Hitradio Ö3</option></select></label>
-    <label><input type="checkbox" id="optPanther" checked> White tigers chase the rider (ride)</label>
+    <label style="padding-left:22px"><select id="optStation" aria-label="Radio station"><option value="oe1">ORF Ö1</option><option value="wien">ORF Radio Wien</option><option value="oe3">ORF Hitradio Ö3</option><option value="falco">Falco Radio (laut.fm)</option></select></label>
+    <label><input type="checkbox" id="optPanther" checked> Lipizzaner follow the rider (ride)</label>
     <label><input type="checkbox" id="optFisheye"> Fisheye lens (magnified centre, compressed edges, about 90&deg;)</label>
   </fieldset>
     <h2>Sky</h2>
@@ -187,7 +188,7 @@
 <p>Loop on a yellow lane from the Rathaus round Votivkirche, Ringturm, Hoher Markt, Urania, Schwarzenbergplatz, Lower and Upper Belvedere, Karlskirche, Naschmarkt, Secession, Opera, Graben, Hofburg, Heldenplatz and the museums back to the start (about <span>@@KM@@</span> km). Without an ergometer it is a simulation: the Up/Down arrow keys set the speed (Shift: 5 km/h steps).</p>
 <p>Simulation: Up/Down arrow = speed (starts at the speed of the reference power)</p>
 <h2>Credits and data</h2>
-<p>Cyclist model: "Cyclist - racing position - free 3d printable" by Andy woodhead (CC BY 4.0, Sketchfab; base removed, chain removed, decimated, wheels split). White tigers: "White Tiger (RIGGED ANIMATED)" by MotionStreamStudios (CC BY 4.0, Sketchfab; idle clip removed, gait made in code).</p>
+<p>Cyclist model: "Cyclist - racing position - free 3d printable" by Andy woodhead (CC BY 4.0, Sketchfab; base removed, chain removed, decimated, wheels split). Lipizzaner: "WHITE STALLION Ultra- Realistic Animated Horse" by arifxten3d (CC BY 4.0, Sketchfab; seven of its animations kept, textures and mesh compressed).</p>
 <p>All sights are procedural models built for this page on the footprints and heights of OpenStreetMap; ornament is simplified.</p>
 <p>The facades of the other houses are procedural (Gründerzeit and Jugendstil patterns, not the real facades). Map data: &copy; OpenStreetMap contributors (ODbL); terrain: AWS Terrain Tiles (data.gv.at digital elevation model of Austria, CC BY 4.0). All data is embedded; three.js is loaded from unpkg.</p>
 </div></aside>
@@ -324,7 +325,7 @@
 </script>
 <script src="i18n.js"></script>
 <script src="rider_data.js"></script>
-<script src="tiger_data.js"></script>
+<script src="horse_data.js"></script>
 <script src="stars_data.js"></script>
 <script src="milkyway_data.js"></script>
 <script src="messier_images.js"></script>
@@ -578,7 +579,7 @@ sun.castShadow = true;
 sun.shadow.mapSize.set(4096, 4096);
 const sc = sun.shadow.camera;
 scene.add(sun, sun.target);
-/* The shadow map follows the camera: it covers only the surroundings, so that riders, tigers, palms and cars near by cast sharp shadows; higher up it widens to the whole city. */
+/* The shadow map follows the camera: it covers only the surroundings, so that riders, horses, palms and cars near by cast sharp shadows; higher up it widens to the whole city. */
 const sunDir = sun.position.clone().normalize(), shadowAt = new THREE.Vector3(), shadowFwd = new THREE.Vector3();
 let shadowHalf = 0, shadowTick = 0, shadowKey = '';
 function fitShadow() {
@@ -768,7 +769,7 @@ const streetGroup = [];
 }
 
 
-/* ---------------- Traffic: cars, taxis and Viennese buses on the real street centre lines (right-hand traffic) ---------------- */
+/* ---------------- Traffic: cars, taxis and Fiaker on the real street centre lines (right-hand traffic) ---------------- */
 const TRAFFIC_GLOW = { value: 0 };
 const trafficGroup = new THREE.Group(); content.add(trafficGroup);
 const TRAFFIC_AVOID = { on: false, xs: Array(7).fill(1e6), us: Array(7).fill(1e6), vx: Array(7).fill(0), vu: Array(7).fill(0) };   // during the ergometer ride: five riders and the two animals (position and velocity, units/s); vehicles brake for them (stepTraffic)
@@ -847,20 +848,56 @@ const stepTraffic = (() => {
   const hatchGeo = finish(car({ len: 3.9, w: 1.75, body: 0xffffff, bx: -0.1, cx: -1.0, mx: 0.75, wx: [1.2, -1.2], wr: 0.3, hz: 0.62, glassY: 1.2, glassH: 0.46, roofY: 1.44,
     low: [[-1.95, 0.3], [-1.96, 0.88], [-1.85, 0.97], [0.7, 0.97], [1.2, 0.92], [1.8, 0.82], [1.95, 0.68], [1.95, 0.3]],
     glass: [[-1.85, 0.97], [-1.75, 1.43], [0.2, 1.43], [0.8, 0.97]], roof: [[-1.78, 1.41], [-1.75, 1.48], [0.2, 1.48], [0.23, 1.41]] }));
-  // 12 m bus: white body with a red skirt, window band with pillars, windscreen, roof air-conditioning units
-  const busParts = [
-    prof([[-6.0, 0.55], [-6.06, 2.9], [-5.9, 3.1], [5.5, 3.1], [6.0, 2.95], [6.09, 2.2], [6.09, 0.7], [5.9, 0.55]], 2.5, 0xe9eef2, 0, 0.06),
-    prof([[-6.0, 0.5], [-6.0, 1.15], [6.05, 1.15], [6.1, 0.9], [6.0, 0.5]], 2.54, 0xc8102e, 0, 0.04),
-    ...Array.from({ length: 7 }, (_, i) => part(1.3, 0.85, 2.56, -5.0 + i * 1.5, 2.2, 0, 0x1b242d)),          // side windows
-    part(0.08, 1.15, 2.3, 6.18, 2.3, 0, 0x1b242d), part(0.08, 0.3, 1.6, 6.19, 2.95, 0, 0xffb347, 0.8),         // windscreen, destination sign (stand proud of the bevelled body)
-    part(0.08, 0.95, 2.2, -6.2, 2.35, 0, 0x1b242d),                                                             // rear window
-    part(2.4, 0.28, 1.5, -2.2, 3.24, 0, 0xcfd5da), part(1.3, 0.22, 1.3, 1.2, 3.2, 0, 0xcfd5da),                // roof units
-    part(0.2, 0.3, 2.42, 6.07, 0.62, 0, 0x2f3236), part(0.2, 0.3, 2.42, -6.07, 0.62, 0, 0x2f3236),            // bumpers
-    part(0.12, 0.6, 0.1, 5.5, 2.2, 1.4, 0x1c1e21), part(0.12, 0.6, 0.1, 5.5, 2.2, -1.4, 0x1c1e21),            // mirrors
-    part(0.08, 0.26, 0.5, 6.17, 0.95, 0.9, 0xfff6d8, 1), part(0.08, 0.26, 0.5, 6.17, 0.95, -0.9, 0xfff6d8, 1),
-    part(0.08, 0.7, 0.18, -6.17, 1.5, 1.0, 0xff2a1a, 1), part(0.08, 0.7, 0.18, -6.17, 1.5, -1.0, 0xff2a1a, 1),
-    ...[1, -1].flatMap(sz => [3.9, -3.0].flatMap(x => [cyl(0.5, 0.32, x, 0.5, sz * 1.08, 0x111315, 12), cyl(0.3, 0.35, x, 0.5, sz * 1.08, 0xb4bac0, 8)]))];
-  const busGeo = finish(busParts);
+  /* Fiaker: an open black carriage with two horses, a coachman in a bowler hat and two passengers (about 6.5 m from the horses' noses to the back).
+   * aLeg = (kind, pivot x, pivot y, phase or 1/radius): kind 1 swings a horse's leg, kind 2 turns a wheel; aStride is the distance driven (m). */
+  const legged = (g, kind = 0, px = 0, py = 0, ph = 0) => { const n = g.attributes.position.count, a = new Float32Array(n * 4);
+    for (let i = 0; i < n; i++) a.set([kind, px * 0.01, py * 0.01, ph], i * 4); g.setAttribute('aLeg', new THREE.BufferAttribute(a, 4)); return g; };
+  const rod = (p, q, r0, r1, col, seg = 7, glow = 0) => { const d = new THREE.Vector3(q[0] - p[0], q[1] - p[1], q[2] - p[2]), L = d.length();
+    const g = new THREE.CylinderGeometry(r1, r0, L, seg).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()));
+    return paint(g.translate((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2), col, glow); };
+  const ball = (x, y, z, rx, ry, rz, col, glow = 0) => paint(new THREE.SphereGeometry(1, 10, 7).scale(rx, ry, rz).translate(x, y, z), col, glow);
+  const COAT = 0xf4f1ea, MANE = 0xd9d4c8, LIT = 0.13,   // white horses; LIT: how strongly they shine at night (by day nothing glows)
+     HOOF = 0x121212, LEATHER = 0x0b0b0b, BRASS = 0xc9a227, BLACK = 0x0d0e10, RED = 0x8e1a1f, SKIN = 0xd9a887;
+  const horseParts = (z, off) => {
+    const q = [ball(1.65, 1.28, z, 0.72, 0.38, 0.29, COAT, LIT), ball(1.14, 1.34, z, 0.38, 0.4, 0.3, COAT, LIT), ball(2.14, 1.28, z, 0.34, 0.41, 0.28, COAT, LIT),   // barrel, croup, chest
+      rod([2.18, 1.38, z], [2.62, 2.02, z], 0.24, 0.13, COAT, 7, LIT), rod([2.56, 2.08, z], [3.02, 1.72, z], 0.15, 0.08, COAT, 7, LIT),                              // neck, head
+      rod([2.14, 1.6, z], [2.58, 2.18, z], 0.07, 0.05, MANE, 7, LIT), rod([0.84, 1.5, z], [0.56, 0.75, z], 0.07, 0.13, MANE, 7, LIT),                              // mane, tail
+      rod([2.56, 2.16, z + 0.08], [2.56, 2.32, z + 0.1], 0.04, 0.005, COAT, 5, LIT), rod([2.56, 2.16, z - 0.08], [2.56, 2.32, z - 0.1], 0.04, 0.005, COAT, 5, LIT),
+      rod([2.12, 1.66, z], [2.3, 0.92, z + 0.23], 0.045, 0.045, LEATHER, 5), rod([2.12, 1.66, z], [2.3, 0.92, z - 0.23], 0.045, 0.045, LEATHER, 5),   // collar
+      part(0.08, 0.07, 0.62, 1.55, 1.66, z, LEATHER), ball(2.9, 1.89, z + 0.09, 0.025, 0.025, 0.02, LEATHER), ball(2.9, 1.89, z - 0.09, 0.025, 0.025, 0.02, LEATHER), part(0.05, 0.05, 0.05, 2.14, 1.66, z, BRASS),
+      rod([2.82, 1.86, z], [0.02, 1.95, z * 0.3], 0.012, 0.012, LEATHER, 4)];                                                                     // rein to the coachman
+    // four legs: diagonal pairs move together (trot)
+    for (const [x, sz, ph] of [[2.14, 1, 0], [2.14, -1, Math.PI], [1.1, 1, Math.PI], [1.1, -1, 0]]) {
+      const lz = z + sz * 0.17, leg = [rod([x, 1.18, lz], [x + 0.03, 0.55, lz], 0.11, 0.065, COAT, 7, LIT), rod([x + 0.03, 0.55, lz], [x, 0.12, lz], 0.06, 0.05, COAT, 7, LIT), rod([x, 0.13, lz], [x + 0.02, 0, lz], 0.075, 0.085, HOOF)];
+      for (const g of leg) q.push(legged(g, 1, x, 1.18, ph + off));
+    }
+    return q;
+  };
+  const wheelParts = (x, r, z) => { const q = [paint(new THREE.TorusGeometry(r - 0.035, 0.035, 5, 20).translate(x, r, z), BLACK),
+      paint(new THREE.TorusGeometry(r - 0.09, 0.012, 4, 20).translate(x, r, z), RED, 1), cyl(0.08, 0.12, x, r, z, BRASS, 8)];
+    for (let k = 0; k < 10; k++) { const t = k * Math.PI / 5; q.push(rod([x, r, z], [x + Math.cos(t) * (r - 0.05), r + Math.sin(t) * (r - 0.05), z], 0.018, 0.018, RED, 4, 0.6)); }
+    return q.map(g => legged(g, 2, x, r, 1 / r)); };
+  const person = (x, y, z, coat, hat) => [ball(x, y + 0.3, z, 0.16, 0.34, 0.23, coat), ball(x + 0.02, y + 0.76, z, 0.12, 0.14, 0.12, SKIN),
+    rod([x, y + 0.02, z], [x + 0.42, y + 0.04, z], 0.11, 0.08, coat), rod([x + 0.42, y + 0.04, z], [x + 0.52, y - 0.34, z], 0.08, 0.06, BLACK),
+    rod([x, y + 0.48, z + 0.2], [x + 0.38, y + 0.27, z + 0.12], 0.06, 0.045, coat), rod([x, y + 0.48, z - 0.2], [x + 0.38, y + 0.27, z - 0.12], 0.06, 0.045, coat),
+    ...(hat ? [cyl2(0.19, 0.025, x + 0.02, y + 0.85, z, BLACK), ball(x + 0.02, y + 0.87, z, 0.125, 0.13, 0.125, BLACK)] : [ball(x, y + 0.82, z, 0.125, 0.11, 0.125, 0x5b3b22)])];
+  const cyl2 = (r, h, x, y, z, col) => paint(new THREE.CylinderGeometry(r, r, h, 12).translate(x, y, z), col);
+  const fiakerParts = [
+    // body: deep tub with a low door, red seats, folded hood at the back
+    prof([[-2.75, 0.8], [-2.95, 1.45], [-2.6, 1.5], [-2.35, 1.12], [-1.2, 1.05], [-0.85, 1.42], [-0.55, 1.4], [-0.6, 0.95], [-0.95, 0.66], [-2.45, 0.66]], 1.42, BLACK),
+    part(0.3, 0.55, 1.2, -2.45, 1.32, 0, RED), part(0.55, 0.14, 1.2, -2.2, 1.08, 0, RED), part(1.5, 0.035, 1.44, -1.75, 0.82, 0, RED),
+    paint(new THREE.CylinderGeometry(0.34, 0.34, 1.46, 10).scale(1, 0.7, 1).rotateX(Math.PI / 2).translate(-2.82, 1.58, 0), 0x1b1c1f),
+    // coachman's seat, dashboard, pole between the horses
+    part(0.62, 0.42, 1.0, -0.38, 1.3, 0, BLACK), part(0.5, 0.1, 1.02, -0.38, 1.56, 0, RED), part(0.07, 0.6, 1.14, 0.22, 1.18, 0, BLACK), part(0.7, 0.07, 1.14, -0.1, 0.9, 0, BLACK),
+    rod([-0.2, 0.62, 0], [2.6, 1.02, 0], 0.04, 0.03, BLACK, 5), rod([2.35, 1.05, -0.75], [2.35, 1.05, 0.75], 0.025, 0.025, BLACK, 5), rod([-2.3, 0.62, 0], [-0.1, 0.55, 0], 0.05, 0.05, BLACK, 5),
+    ...[1, -1].flatMap(sz => [
+      part(0.95, 0.04, 0.24, -2.2, 1.34, sz * 0.83, BLACK), part(0.62, 0.04, 0.22, -0.3, 1.02, sz * 0.78, BLACK),                                   // fenders
+      part(0.13, 0.19, 0.13, 0.05, 1.62, sz * 0.62, 0xffdc8a, 1), part(0.17, 0.05, 0.17, 0.05, 1.74, sz * 0.62, BRASS),                             // lanterns
+      part(0.06, 0.12, 0.06, -2.98, 1.05, sz * 0.55, 0xff2a1a, 1), part(1.5, 0.03, 0.03, -1.75, 1.0, sz * 0.73, 0xffd66b, 1),
+      ...wheelParts(-2.2, 0.66, sz * 0.82), ...wheelParts(-0.3, 0.48, sz * 0.76)]),
+    ...person(-0.45, 1.6, 0, 0x23262b, true), ...person(-2.25, 1.14, 0.33, 0x2c4a6e, false), ...person(-2.25, 1.14, -0.33, 0x9a7b4f, false),
+    ...horseParts(0.52, 0), ...horseParts(-0.52, 0.5)];
+  const fiakerGeo = finish(fiakerParts.map(g => g.attributes.aLeg ? g : legged(g)));
   // headlight beams: flat additive wedges on the road ahead of the vehicle, fading to black with distance (night only)
   const beamGeo = (frontX, w0, w1, L) => {
     const v = [[frontX, 0.05, -w0], [frontX, 0.05, 0], [frontX, 0.05, w0], [frontX + L, 0.05, -w1], [frontX + L, 0.05, 0], [frontX + L, 0.05, w1]];
@@ -883,41 +920,67 @@ const stepTraffic = (() => {
   const matCab = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.28, metalness: 0.5 });   // glossier yellow paint
   matCab.onBeforeCompile = glowShader;
 
+  const matFiaker = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0.15 });
+  matFiaker.onBeforeCompile = sh => {
+    glowShader(sh);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
+attribute vec4 aLeg; attribute vec2 aStride;   // distance driven (m), how much the legs swing (0 standing, 1 trotting)
+float legAngle() { if (aLeg.x > 1.5) return -aStride.x * aLeg.w; return aLeg.x > 0.5 ? aStride.y * 0.4 * sin(aStride.x * 2.7 + aLeg.w) : 0.0; }
+vec3 turnZ(vec3 p, float a) { float c = cos(a), s = sin(a); return vec3(c * p.x - s * p.y, s * p.x + c * p.y, p.z); }`)
+      .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nobjectNormal = turnZ(objectNormal, legAngle());')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+if (aLeg.x > 0.5) { vec3 piv = vec3(aLeg.y, aLeg.z, 0.0); transformed = turnZ(transformed - piv, legAngle()) + piv;
+  if (aLeg.x < 1.5) transformed.y += aStride.y * 0.0018 * max(0.0, cos(aStride.x * 2.7 + aLeg.w)) * clamp((aLeg.z - position.y) / aLeg.z, 0.0, 1.0); }   // the hoof lifts on the way forward`);
+  };
+
   // vehicles
   const lenCum = []; let tot = 0; for (const st of streets) { tot += st.len; lenCum.push(tot); }
-  const pickStreet = minLen => { for (let t = 0; t < 40; t++) { const r = rnd() * tot; let lo = 0, hi = lenCum.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (lenCum[m] < r) lo = m + 1; else hi = m; } if (streets[lo].len >= minLen) return lo; } return Math.floor(rnd() * streets.length); };
+  // Fiaker drive where one sees them: on streets along the ergometer route (middle of the street within 80 m of it)
+  const nearLane = streets.map(st => { const m = st.n >> 1, x = st.xs[m], u = st.us[m]; return DATA.route.some((q, k) => { if (!k) return false;
+    const p = DATA.route[k - 1], ax = p[0] * DM, au = p[1] * DM, bx = q[0] * DM - ax, bu = q[1] * DM - au, f = Math.max(0, Math.min(1, ((x - ax) * bx + (u - au) * bu) / (bx * bx + bu * bu || 1))); return Math.hypot(x - ax - f * bx, u - au - f * bu) < 0.8; }); });
+  const inCity = i => nearLane[i];
+  const pickStreet = (minLen, city) => { for (let t = 0; t < 400; t++) { const r = rnd() * tot; let lo = 0, hi = lenCum.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (lenCum[m] < r) lo = m + 1; else hi = m; } if (streets[lo].len >= minLen && (!city || inCity(lo))) return lo; } return Math.floor(rnd() * streets.length); };
   const types = [
-    { geo: cabGeo, mat: matCab, n: 110, bus: false, spd: [0.05, 0.13], lane: 0.017, tint: false, minLen: 0, beam: [2.45, 0.7, 2.3, 18] },
-    { geo: busGeo, n: 16, bus: true, spd: [0.04, 0.09], lane: 0.019, tint: false, minLen: 1.8, beam: [6.1, 0.9, 2.6, 22] },
-    { geo: sedanGeo, n: 130, bus: false, spd: [0.04, 0.12], lane: 0.017, tint: true, minLen: 0, beam: [2.35, 0.66, 2.2, 17] },
-    { geo: suvGeo, n: 80, bus: false, spd: [0.04, 0.12], lane: 0.017, tint: true, minLen: 0, beam: [2.3, 0.72, 2.4, 19] },
-    { geo: hatchGeo, n: 90, bus: false, spd: [0.04, 0.11], lane: 0.017, tint: true, minLen: 0, beam: [1.95, 0.62, 2.0, 15] }
+    { geo: cabGeo, mat: matCab, n: 110, hl: 0.025, spd: [0.05, 0.13], lane: 0.017, tint: false, minLen: 0, beam: [2.45, 0.7, 2.3, 18] },
+    { geo: fiakerGeo, mat: matFiaker, farMat: mat, n: 72, fiaker: true, hl: 0.036, spd: [0.022, 0.036], lane: 0.018, tint: false, minLen: 0.5, beam: [3.3, 0.8, 1.8, 9] },
+    { geo: sedanGeo, n: 130, hl: 0.025, spd: [0.04, 0.12], lane: 0.017, tint: true, minLen: 0, beam: [2.35, 0.66, 2.2, 17] },
+    { geo: suvGeo, n: 80, hl: 0.025, spd: [0.04, 0.12], lane: 0.017, tint: true, minLen: 0, beam: [2.3, 0.72, 2.4, 19] },
+    { geo: hatchGeo, n: 90, hl: 0.025, spd: [0.04, 0.11], lane: 0.017, tint: true, minLen: 0, beam: [1.95, 0.62, 2.0, 15] }
   ];
+  // the ergometer route as a street of its own (not in the street graph): part of the Fiaker drive beside the yellow lane, so that one keeps meeting them
+  const ROUTE_ST = (() => { const n = DATA.route.length, xs = Float32Array.from(DATA.route, q => q[0] * DM), us = Float32Array.from(DATA.route, q => q[1] * DM), cum = new Float32Array(n);
+    for (let i = 1; i < n; i++) cum[i] = cum[i - 1] + Math.hypot(xs[i] - xs[i - 1], us[i] - us[i - 1]);
+    return streets.push({ xs, us, cum, n, len: cum[n - 1] }) - 1; })();
+  const ON_ROUTE = 40, BESIDE = 0.066;                                 // Fiaker on the route, and how far from the middle of the lane (6.6 m, to the right of their direction)
   const carColors = [0x1d1f23, 0xcfd3d6, 0x8a9096, 0x3b4a63, 0x7c1d1d, 0xf1f1f1, 0x24324a, 0x5b6b57];
   const all = [];
   /* two levels of detail: the full model near the camera, a body, a cabin and lights farther off, nothing where a car would be a speck */
   const LOD_NEAR = 4.5, LOD_FAR = 42;
-  const lightCar = T => { const bus = T.bus, len = bus ? 12 : 4.5, h = bus ? 2.6 : 0.62, hue = bus ? 0xe9eef2 : T.tint ? 0xffffff : CAB;
-    const q = [part(len, h, bus ? 2.5 : 1.82, 0, (bus ? 0.5 : 0.35) + h / 2, 0, hue), part(0.1, 0.2, 1.5, len / 2 + 0.03, 0.8, 0, 0xfff6d8, 1), part(0.1, 0.2, 1.5, -len / 2 - 0.03, 0.85, 0, 0xff2a1a, 1)];
-    if (bus) q.push(part(len * 0.86, 0.85, 2.56, 0, 2.2, 0, 0x1b242d)); else q.push(part(2.3, 0.5, 1.55, -0.25, 1.2, 0, 0x1b242d));
-    return finish(q); };
+  const lightCar = T => {
+    if (T.fiaker) return finish([part(2.3, 0.75, 1.45, -1.75, 1.1, 0, 0x0d0e10), part(0.5, 0.9, 0.55, -0.4, 1.9, 0, 0x23262b), part(0.13, 0.19, 1.4, 0.05, 1.62, 0, 0xffdc8a, 1),
+      ...[0.5, -0.5].flatMap(z => [part(1.6, 0.6, 0.5, 1.65, 1.25, z, 0xf4f1ea, 0.13), part(0.4, 0.75, 0.25, 2.55, 1.75, z, 0xf4f1ea, 0.13), part(0.2, 1.0, 0.45, 1.1, 0.5, z, 0xd9d4c8, 0.13), part(0.2, 1.0, 0.45, 2.14, 0.5, z, 0xd9d4c8, 0.13)])]);
+    const hue = T.tint ? 0xffffff : CAB;
+    return finish([part(4.5, 0.62, 1.82, 0, 0.66, 0, hue), part(0.1, 0.2, 1.5, 2.28, 0.8, 0, 0xfff6d8, 1), part(0.1, 0.2, 1.5, -2.28, 0.85, 0, 0xff2a1a, 1), part(2.3, 0.5, 1.55, -0.25, 1.2, 0, 0x1b242d)]); };
   for (const T of types) {
-    const far = new THREE.InstancedMesh(lightCar(T), T.mat || mat, T.n), fb = new THREE.InstancedMesh(beamGeo(...T.beam), beamMat, T.n);
+    const far = new THREE.InstancedMesh(lightCar(T), T.farMat || T.mat || mat, T.n), fb = new THREE.InstancedMesh(beamGeo(...T.beam), beamMat, T.n);
     far.instanceMatrix.setUsage(THREE.DynamicDrawUsage); fb.instanceMatrix = far.instanceMatrix; fb.renderOrder = 2; far.frustumCulled = fb.frustumCulled = false; T.far = far; T.farBeams = fb; trafficGroup.add(far, fb);
     const mesh = new THREE.InstancedMesh(T.geo, T.mat || mat, T.n); mesh.frustumCulled = false; mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     mesh.castShadow = true; T.mesh = mesh; trafficGroup.add(mesh);
+    if (T.fiaker) { T.stride = new THREE.InstancedBufferAttribute(new Float32Array(T.n * 2), 2); T.stride.setUsage(THREE.DynamicDrawUsage); T.geo.setAttribute('aStride', T.stride); }
     const bm = new THREE.InstancedMesh(beamGeo(...T.beam), beamMat, T.n); bm.instanceMatrix = mesh.instanceMatrix; bm.frustumCulled = false; bm.renderOrder = 2;   // beams share the vehicles' matrices
     T.beams = bm; trafficGroup.add(bm);
     for (let i = 0; i < T.n; i++) {
-      all.push({ T, idx: i, st: pickStreet(T.minLen), dir: rnd() < 0.5 ? 1 : -1, t: 0, v: T.spd[0] + rnd() * (T.spd[1] - T.spd[0]) });
+      all.push({ T, idx: i, st: pickStreet(T.minLen, T.fiaker), dir: rnd() < 0.5 ? 1 : -1, t: 0, v: T.spd[0] + rnd() * (T.spd[1] - T.spd[0]) });
       const v = all[all.length - 1]; v.t = rnd() * streets[v.st].len;
+      if (T.fiaker && i < ON_ROUTE) { v.route = true; v.st = ROUTE_ST; v.dir = i % 3 === 2 ? -1 : 1; v.t = (i + 0.3) * streets[ROUTE_ST].len / ON_ROUTE; }   // two in three go the riders' way
       if (T.tint) { v.col = new THREE.Color(carColors[Math.floor(rnd() * carColors.length)]); mesh.setColorAt(i, v.col); far.setColorAt(i, v.col); }
     }
     if (T.tint) mesh.instanceColor.needsUpdate = true;
   }
   const next = (v, overshoot) => {                                    // continue at the node the vehicle just reached
+    if (v.route) { v.t = v.dir > 0 ? overshoot : streets[v.st].len - overshoot; v.snap = true; return; }      // round the lap again
     const st = streets[v.st], k = v.dir > 0 ? nodeKey(st.xs[st.n - 1], st.us[st.n - 1]) : nodeKey(st.xs[0], st.us[0]);
-    const opts = (nodes.get(k) || []).filter(o => o.i !== v.st);
+    const opts = (nodes.get(k) || []).filter(o => o.i !== v.st && (!v.T.fiaker || inCity(o.i)));
     if (!opts.length) { v.dir = -v.dir; v.t = v.dir > 0 ? overshoot : st.len - overshoot; v.snap = true; return; }   // dead end: turn around
     const hx = v.dir > 0 ? st.xs[st.n - 1] - st.xs[st.n - 2] : st.xs[0] - st.xs[1], hu = v.dir > 0 ? st.us[st.n - 1] - st.us[st.n - 2] : st.us[0] - st.us[1];
     let best = opts[0], bestDot = -2; const hl = Math.hypot(hx, hu) || 1;
@@ -925,7 +988,7 @@ const stepTraffic = (() => {
       const s2 = streets[o.i], ox = o.atStart ? s2.xs[1] - s2.xs[0] : s2.xs[s2.n - 2] - s2.xs[s2.n - 1], ou = o.atStart ? s2.us[1] - s2.us[0] : s2.us[s2.n - 2] - s2.us[s2.n - 1];
       const d = (hx * ox + hu * ou) / (hl * (Math.hypot(ox, ou) || 1)); if (d > bestDot) { bestDot = d; best = o; }
     }
-    const o = rnd() < (v.T.bus ? 0.9 : 0.55) ? best : opts[Math.floor(rnd() * opts.length)];
+    const o = rnd() < 0.55 ? best : opts[Math.floor(rnd() * opts.length)];
     v.st = o.i; v.dir = o.atStart ? 1 : -1; v.t = o.atStart ? overshoot : streets[o.i].len - overshoot;
   };
   /* yellow lane: vehicles keep 6 m off the route on streets that run along it, are never stopped on or beside it (they drive on and clear it), and keep a gap
@@ -943,7 +1006,7 @@ const stepTraffic = (() => {
   const ridersNear = (x, u) => TRAFFIC_AVOID.xs.some((xs, k) => (xs - x) ** 2 + (TRAFFIC_AVOID.us[k] - u) ** 2 < 0.64);
   const routeDir = i => { const a = Math.max(0, i - 3), b = Math.min(RR.RX.length - 1, i + 3), tx = RR.RX[b] - RR.RX[a], tu = RR.RU[b] - RR.RU[a], h = Math.hypot(tx, tu) || 1; return [tx / h, tu / h]; };
   function laneState(v) {                                             // { on: across the lane now, stop: metres of free way (units) before a crossing it has to wait at }
-    const c = Math.cos(v.th), s = Math.sin(v.th), hl = v.T.bus ? 0.062 : 0.025, res = { on: false, stop: 1 };
+    const c = Math.cos(v.th), s = Math.sin(v.th), hl = v.T.hl, res = { on: false, stop: 1 };
     if (!rwide.has(Math.floor(v.px / WIDE) * 4096 + Math.floor(v.pu / WIDE))) return res;
     for (const d of [-hl, 0, hl, hl + 0.02, hl + 0.04, hl + 0.06, hl + 0.08, hl + 0.1, hl + 0.13]) {
       const x = v.px + c * d, u = v.pu + s * d, i = nearRoute(x, u, CLEAR - 0.005);
@@ -961,6 +1024,7 @@ const stepTraffic = (() => {
     const m = v.m; v.away = Math.hypot(m[12] - eye.x, m[13] - eye.y, m[14] - eye.z); if (v.away > LOD_FAR) return;
     const lod = v.away < LOD_NEAR ? v.T.mesh : v.T.far, slot = lod.count++; lod.instanceMatrix.array.set(m, slot * 16);
     if (v.col) v.col.toArray(lod.instanceColor.array, slot * 3);
+    if (v.T.stride && lod === v.T.mesh) v.T.stride.array.set([v.dist || 0, v.gait || 0], slot * 2);
   };
   return function stepTraffic(dt) {
     if (!trafficGroup.visible) return;
@@ -988,12 +1052,12 @@ const stepTraffic = (() => {
       }
       let tgt = Math.min(brake, flee ? 1.8 : 1); if (v.f === undefined) v.f = 1;
       if (v.px !== undefined) {                                                                 // keep a gap to the vehicle ahead (same direction, same lane)
-        const c0 = Math.cos(v.th), s0 = Math.sin(v.th), hl = v.T.bus ? 0.06 : 0.025, kx = Math.floor(v.px / CELL), ku = Math.floor(v.pu / CELL);
+        const c0 = Math.cos(v.th), s0 = Math.sin(v.th), hl = v.T.hl, kx = Math.floor(v.px / CELL), ku = Math.floor(v.pu / CELL);
         let gf = 1;
         for (let a = kx - 1; a <= kx + 1; a++) for (let b = ku - 1; b <= ku + 1; b++) { const l = cgrid.get(a * 4096 + b); if (!l) continue;
           for (const w of l) { if (w === v) continue; const ex = w.px - v.px, eu = w.pu - v.pu, al = ex * c0 + eu * s0; if (al <= 0 || al > 0.3) continue;
             if (Math.abs(-ex * s0 + eu * c0) > 0.032 || Math.cos(w.th - v.th) < 0.5) continue;
-            const need = hl + (w.T.bus ? 0.06 : 0.025) + 0.02; gf = Math.min(gf, Math.max(0, (al - need) / 0.12)); } }
+            const need = hl + w.T.hl + 0.02; gf = Math.min(gf, Math.max(0, (al - need) / 0.12)); } }
         if (v.ghost > 0) { v.ghost -= dt; gf = 1; }                                             // a jam that lasts (vehicles waiting for each other at a junction) dissolves:
         if (gf < 0.05 && brake > 0.5) { v.wait = (v.wait || 0) + dt; if (v.wait > 8) { v.ghost = 1.5; v.wait = 0; } } else v.wait = 0;   // after 8 s the vehicle ignores the one ahead for 1.5 s
         tgt = Math.min(tgt, gf);
@@ -1006,6 +1070,7 @@ const stepTraffic = (() => {
       v.f += (tgt - v.f) * (1 - Math.exp(-dt * (tgt < v.f ? 6 : 1.2)));
       const ve = v.v * v.f;
       v.t += v.dir * ve * dt;
+      if (v.T.fiaker) { v.dist = ((v.dist || 0) + ve * dt * 100) % (2 * Math.PI * 1000 / 2.7); v.gait = Math.min(1, ve / 0.015); }   // wraps after whole strides and (nearly) whole turns
       const st0 = streets[v.st];
       if (v.t >= st0.len) next(v, v.t - st0.len); else if (v.t <= 0) next(v, -v.t);
       const st = streets[v.st], t = Math.max(0, Math.min(st.len, v.t));
@@ -1013,8 +1078,8 @@ const stepTraffic = (() => {
       const seg = st.cum[i] - st.cum[i - 1] || 1, f = (t - st.cum[i - 1]) / seg;
       const dx = st.xs[i] - st.xs[i - 1], du = st.us[i] - st.us[i - 1], L = Math.hypot(dx, du) || 1;
       const hx = dx / L * v.dir, hu = du / L * v.dir;
-      let lane = v.T.lane;
-      if (rgrid) { const cx = st.xs[i - 1] + dx * f, cu = st.us[i - 1] + du * f, nr = nearRoute(cx, cu, 0.035);      // on a street that runs along the route: move to the side
+      let lane = v.route ? BESIDE : v.T.lane;
+      if (rgrid && !v.route) { const cx = st.xs[i - 1] + dx * f, cu = st.us[i - 1] + du * f, nr = nearRoute(cx, cu, 0.035);      // on a street that runs along the route: move to the side
         if (nr >= 0) { const tx = RR.RX[Math.min(RR.RX.length - 1, nr + 1)] - RR.RX[Math.max(0, nr - 1)], tu = RR.RU[Math.min(RR.RX.length - 1, nr + 1)] - RR.RU[Math.max(0, nr - 1)];
           if (Math.abs(hx * tx + hu * tu) > 0.8 * Math.hypot(tx, tu)) lane = Math.max(lane, 0.062); } }
       if (v.lat === undefined) v.lat = lane; v.lat += (lane - v.lat) * (1 - Math.exp(-dt * 2.5)); lane = v.lat;
@@ -1036,11 +1101,13 @@ const stepTraffic = (() => {
           if (Math.abs(c * tx + s * tu) > 0.8) { const nx = -tu, nu = tx, lat = (v.px - RR.RX[i]) * nx + (v.pu - RR.RU[i]) * nu;
             if (!v.side || Math.abs(lat) > 0.02) v.side = Math.abs(lat) > 0.005 ? Math.sign(lat) : (c * tx + s * tu > 0 ? -1 : 1);   // else to the right of its own direction
             const want = v.side * CLEAR - lat; ox = nx * want; ou = nu * want; } }
-        const hl = (v.T.bus ? 0.062 : 0.025) + 0.011, hw = (v.T.bus ? 0.0127 : 0.0096) + 0.005;       // last resort: never drawn through a rider or a tiger
+        const hl = v.T.hl + 0.011, hw = 0.0096 + 0.005;       // last resort: never drawn through a rider or a horse
         for (let k = 0; k < TRAFFIC_AVOID.xs.length && !hide; k++) { const ex = TRAFFIC_AVOID.xs[k] - v.px - ox, eu = TRAFFIC_AVOID.us[k] - v.pu - ou; hide = Math.abs(ex * c + eu * s) < hl && Math.abs(eu * c - ex * s) < hw; }
       }
-      v.ux = v.px + ox; v.uu = v.pu + ou; v.hidden = hide;
+      v.ux = v.px + ox; v.uu = v.pu + ou;
       const ry = roadY(v.ux, v.uu);
+      if (v.route && !hide) hide = COLL.blocked(v.ux, v.uu, ry + 0.012, 0.008) > 0;       // where there is no room beside the lane (gateways, narrow alleys) it is not drawn
+      v.hidden = hide;
       if (v.ry !== undefined) { const d = Math.hypot(v.px - v.ox, v.pu - v.ou); if (d > 2e-5) { const p = Math.atan2(ry - v.ry, d); v.pitch = (v.pitch || 0) + (p - (v.pitch || 0)) * Math.min(1, d / 0.03); } }   // pitch: the slope of the road over the last metres driven
       v.ry = ry; v.ox = v.px; v.ou = v.pu;
       const cp = Math.cos(v.pitch || 0), sp = Math.sin(v.pitch || 0);
@@ -1049,7 +1116,7 @@ const stepTraffic = (() => {
       if (hide) a.fill(0, 0, 12);
       v.lodM = true; place(v, eye);
     }
-    for (const T of types) { T.beams.count = T.mesh.count; T.farBeams.count = T.far.count; for (const m of [T.mesh, T.far]) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; } }
+    for (const T of types) { if (T.stride) T.stride.needsUpdate = true; T.beams.count = T.mesh.count; T.farBeams.count = T.far.count; for (const m of [T.mesh, T.far]) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; } }
   };
 })();
 
@@ -1912,89 +1979,62 @@ document.getElementById('optFisheye').addEventListener('change', e => { FISH.on 
 { const v = new URLSearchParams(location.search).get('fisheye');                   // ?fisheye=1 starts with the lens on
   if (v !== null && !/^(0|false|off|no)$/i.test(v)) { const cb = document.getElementById('optFisheye'); cb.checked = true; cb.dispatchEvent(new Event('change')); } }
 
-/* ---------------- White tigers (Sketchfab "White Tiger (RIGGED ANIMATED)" by MotionStreamStudios, CC BY 4.0, tiger_data.js): procedural gait ----------------
- * The model only has an idle clip, so the skeleton is driven here. Speed -> walk / trot / gallop.
- * Rig: units cm, model faces +z, x lateral, y up; the leg joints are chains of five "ribbon" bones, of which only the first is turned.
- * Every driven bone gets an ABSOLUTE orientation = R(yaw about y)·R(pitch about x)·R(roll about z)·restModelQ,
- * so the head can stay level while the spine flexes. Pitch > 0 swings a hanging limb backwards and lifts a backward-pointing tail. */
-function makeTiger(root, phase = 0) {
-  const pg = new THREE.Group(); pg.add(root);
-  root.updateMatrixWorld(true);
-  const find = re => { let hit = null; root.traverse(n => { if (!hit && re.test(n.name)) hit = n; }); if (!hit) throw new Error('bone ' + re); return hit; };
-  const joint = name => find(new RegExp('^' + name + '_uJnt'));
-  const hips = joint('c_root_01'), order = []; hips.traverse(n => order.push(n));
-  const rest = new Map(order.map(n => [n, { lq: n.quaternion.clone(), mq: n.getWorldQuaternion(new THREE.Quaternion()) }]));
-  const baseQ = hips.parent.getWorldQuaternion(new THREE.Quaternion()), hipY = hips.position.y;
-  const headY = joint('c_head_00').getWorldPosition(new THREE.Vector3()).y;
-  const AX = new THREE.Vector3(1, 0, 0), AY = new THREE.Vector3(0, 1, 0), AZ = new THREE.Vector3(0, 0, 1);
-  const D = new Map(), cur = new Map(), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion();
-  const bone = new Map();
-  const set = (name, p, y = 0, r = 0) => { let b = bone.get(name); if (!b) bone.set(name, b = joint(name)); D.set(b, [p, y, r]); };
-  const sm = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
-  const lerp3 = (a, g) => g < 1 ? a[0] + (a[1] - a[0]) * g : a[1] + (a[2] - a[1]) * (g - 1);
-  const st = { phi: phase * Math.PI * 2, g: 0, t: phase * 17, bounce: 0 };
-  const LEGS = [                                                        // front (F) / hind (H); phase offsets for walk, trot, gallop
-    { F: 1, side: 'l', off: [0, 0, 0.1] }, { F: 1, side: 'r', off: [0.5, 0.5, 0.0] },
-    { F: 0, side: 'l', off: [0.75, 0.5, 0.6] }, { F: 0, side: 'r', off: [0.25, 0.0, 0.5] }
-  ];
-  const stride = [1.2, 2.1, 3.8], AMP = { F: [0.28, 0.40, 0.72], H: [0.28, 0.40, 0.78] }, FLX = [0.45, 0.8, 1.2];
-  function pose(dt, v) {
-    st.t += dt; D.clear();
-    const moving = sm(0.15, 0.6, v);
-    const gTarget = v < 2.2 ? sm(0.3, 2.2, v) : 1 + sm(3.5, 7, v);
-    st.g += (gTarget - st.g) * Math.min(1, dt * 3);
-    const g = st.g;
-    st.phi += dt * Math.PI * 2 * v / lerp3(stride, g);
-    const ph = st.phi, T = st.t;
-    for (const L of LEGS) {
-      const p = ((ph / (Math.PI * 2) + lerp3(L.off, g)) % 1 + 1) % 1;
-      const A = lerp3(L.F ? AMP.F : AMP.H, g) * moving, K = lerp3(FLX, g) * moving;
-      const th = -A * Math.cos(Math.PI * 2 * p);                       // + = backwards
-      const lift = Math.pow(Math.max(0, Math.sin(Math.PI * 2 * (p - 0.5))), 0.8);   // recovery (foot forward, off ground)
-      const s = L.side;
-      if (L.F) {
-        set(s + '_scapula_00', th * 0.2);
-        set(s + '_femurRibbonFront_00', th - 0.05 * moving);
-        set(s + '_tibiaRibbonFront_00', th + K * 0.95 * lift);          // elbow folds the paw backwards/up
-        set(s + '_footFront_00', th + K * 1.5 * lift - 0.1 * lift);
-        set(s + '_ballFront_00', th * 0.4 + K * 1.3 * lift);
+/* ---------------- Lipizzaner (Sketchfab "WHITE STALLION" by arifxten3d, CC BY 4.0, horse_data.js): the clips of the model ----------------
+ * Model: metres after loading, faces +z, clips run on the spot. The ground speed of each gait is measured from the hooves, and the clip is played as fast as the horse moves. */
+function makeHorse(root, clips, phase = 0) {
+  const obj = new THREE.Group(); obj.add(root);
+  const mixer = new THREE.AnimationMixer(root), act = {};
+  for (const c of clips) act[c.name] = mixer.clipAction(c);
+  const bone = re => { let hit = null; root.traverse(n => { if (!hit && re.test(n.name)) hit = n; }); if (!hit) throw new Error('bone ' + re); return hit; };
+  const head = bone(/^Head_\d/), hips = bone(/^Pelvis_\d/), hoofs = [], v = new THREE.Vector3();
+  root.traverse(n => { if (n.isBone && /hoof/i.test(n.name) && !/hoof/i.test(n.parent.name)) hoofs.push(n); });
+  const pose = (a, t) => { mixer.stopAllAction(); a.play(); a.time = t; mixer.update(0); root.updateMatrixWorld(true); };
+  pose(act.IDLE_BREATHING, 0);
+  const headY = head.getWorldPosition(v).y, faces = Math.sign(v.z - hips.getWorldPosition(new THREE.Vector3()).z) || 1;
+  if (faces < 0) obj.rotation.y = Math.PI;
+  /* speed of the ground under a gait, model units per second: how fast a hoof travels backwards while it is down */
+  const groundSpeed = a => {
+    const dur = a.getClip().duration, N = 60, vs = [];
+    for (const h of hoofs) {
+      const q = []; for (let i = 0; i <= N; i++) { pose(a, dur * i / N * 0.9999); h.getWorldPosition(v); q.push([v.y, v.z * faces]); }
+      const lo = Math.min(...q.map(p => p[0])), hi = Math.max(...q.map(p => p[0]));
+      for (let i = 0; i < N; i++) if (q[i][0] < lo + (hi - lo) * 0.2 && q[i + 1][0] < lo + (hi - lo) * 0.2) vs.push((q[i][1] - q[i + 1][1]) * N / dur);
+    }
+    vs.sort((x, y) => x - y); return Math.max(0.1, vs[Math.floor(vs.length / 2)] || 0);
+  };
+  const GAITS = ['WALK_FORWARD', 'TROT_FORWARD', 'CANTER_FORWARD', 'GALLOP_FORWARD'].map(n => ({ a: act[n], v: hoofs.length ? groundSpeed(act[n]) : 1 }));
+  /* when the hooves set down: for each gait the phases of the clip (0..1) at which a hoof reaches the ground */
+  for (const g of GAITS) {
+    const dur = g.a.getClip().duration, N = 90; g.hits = [];
+    for (const h of hoofs) {
+      const y = []; for (let i = 0; i < N; i++) { pose(g.a, dur * i / N); y.push(h.getWorldPosition(v).y); }
+      const lo = Math.min(...y), th = lo + (Math.max(...y) - lo) * 0.15;
+      for (let i = 0; i < N; i++) if (y[i] <= th && y[(i + N - 1) % N] > th) g.hits.push(i / N);
+    }
+  }
+  mixer.stopAllAction();
+  let cur = null, gait = -1, wait = 3 + phase * 9, fid = null;
+  const go = (a, fade = 0.35) => { if (a === cur) return; a.reset(); if (cur) a.crossFadeFrom(cur, fade, false); a.play(); cur = a; };
+  return { obj, headY, gaits: GAITS.map(g => g.v),
+    update(dt, speed, unit) {                                                    // speed in m/s, unit: metres per model unit; returns how many hooves set down
+      let beats = 0;
+      if (speed < 0.25) {                                                        // standing: breathe, now and then nod or paw the ground
+        gait = -1; wait -= dt;
+        if (fid && (wait < -fid.getClip().duration)) { fid = null; wait = 6 + 8 * Math.random(); }
+        if (!fid && wait < 0) fid = act[Math.random() < 0.5 ? 'IDLE_HEAD_NOD' : 'PAW_GROUND'];
+        go(fid || act.IDLE_BREATHING, 0.6); if (cur) cur.timeScale = 1;
       } else {
-        set(s + '_femurRibbon_00', th + 0.05 * moving);
-        set(s + '_tibiaRibbon_00', th * 0.9 + K * 0.9 * lift);
-        set(s + '_foot_00', th * 0.5 + K * 0.2 * lift);
-        set(s + '_ball_00', th * 0.3 + K * 0.5 * lift);
+        const w = GAITS.map(g => g.v * unit), up = i => Math.sqrt(w[i] * w[i + 1]);      // change of gait between two natural speeds, with some hysteresis
+        let k = gait < 0 ? 0 : gait; while (k < 3 && speed > up(k) * 1.08) k++; while (k > 0 && speed < up(k - 1) * 0.92) k--;
+        const was = cur, frac = was && gait >= 0 ? was.time / was.getClip().duration : phase; fid = null;
+        if (k !== gait) { go(GAITS[k].a); cur.time = frac * cur.getClip().duration; gait = k; }
+        cur.timeScale = Math.min(1.8, Math.max(0.45, speed / w[k]));
       }
-    }
-    // spine: arches and gathers once per stride (gallop), little sway at walk
-    const sp = Math.sin(ph) * 0.18 * (g > 1 ? (g - 1) + 0.25 : 0.12 + 0.2 * g) * moving;
-    const sp2 = Math.sin(ph) * 0.1 * moving, breath = Math.sin(T * 2.2) * 0.012 * (1 - moving);
-    set('c_root_01', sp, Math.sin(ph) * 0.03 * moving);
-    ['c_spine_00', 'c_spine_01', 'c_spine_02', 'c_spine_03', 'c_chest_00'].forEach((n, i) => set(n, -sp * (0.3 + 0.16 * i) + sp2 * 0.2 + breath, Math.sin(ph + 0.3) * 0.03 * moving));
-    // head: stays level, looks ahead, small nod with stride; standing it looks about
-    const nod = Math.sin(ph * 2 + 1) * 0.04 * moving;
-    set('c_neck_00', 0.1 * moving + nod * 0.5 + breath);
-    set('c_neck_01', 0.1 * moving + nod * 0.5);
-    set('c_neck_02', nod);
-    set('c_head_00', nod + (1 - moving) * 0.05 * Math.sin(T * 0.5), (1 - moving) * 0.4 * Math.sin(T * 0.37));
-    set('c_jaw_00', 0.02 + 0.1 * moving * (g / 2) + (1 - moving) * 0.12 * Math.pow(Math.max(0, Math.sin(T * 0.23)), 8));   // pants when running, yawns now and then
-    // tail: lifts and trails, S-curves with the stride
-    for (let i = 0; i < 8; i++) set('c_tail_0' + i, (0.25 + 0.12 * i) * moving * 0.55 + Math.sin(ph - i * 0.5) * 0.05 * moving, Math.sin(ph * 0.5 + T * 0.9 * (1 - moving) - i * 0.6) * (0.07 + 0.07 * (1 - moving)));
-    st.bounce = (Math.abs(Math.sin(ph * (g > 1 ? 1 : 2) * 0.5 + 0.7)) - 0.5) * (0.6 + 2.6 * (g / 2)) * 1.4 * moving;   // cm
-  }
-  function apply() {
-    for (const b of order) {
-      const pm = cur.get(b.parent) || baseQ, d = D.get(b), r = rest.get(b);
-      if (d) {
-        q1.setFromAxisAngle(AY, d[1]).multiply(q2.setFromAxisAngle(AX, d[0])).multiply(q2.setFromAxisAngle(AZ, d[2])).multiply(r.mq);
-        b.quaternion.copy(pm).invert().multiply(q1);
-      } else b.quaternion.copy(r.lq);
-      let c = cur.get(b); if (!c) cur.set(b, c = new THREE.Quaternion()); c.copy(pm).multiply(b.quaternion);
-    }
-    hips.position.y = hipY + st.bounce;
-  }
-  function update(dt, v) { pose(dt, v); apply(); }
-  update(0.0001, 0);
-  return { obj: pg, update, st, headY };
+      const dur = cur.getClip().duration, p0 = cur.time / dur;
+      mixer.update(dt);
+      if (gait >= 0) { const p1 = cur.time / dur; for (const h of GAITS[gait].hits) if (p1 >= p0 ? h > p0 && h <= p1 : h > p0 || h <= p1) beats++; }
+      return beats;
+    } };
 }
 
 /* ---------------- Ergometer ride: a loop through the inner city of Vienna (yellow lane) ----------------
@@ -2123,28 +2163,31 @@ const RIDE = (() => {
   const SHOW_SHORTS = [0x17171b, 0x1d3f8f, 0x17171b, 0x3a2a20, 0x17171b];
   const riders = NAMES.map((name, i) => ({ name, col: COLS[i], lane: LANES[i], bike: makeBike(COLS[i], MODELG, { shorts: SHOW_SHORTS[i], skin: 0xd9ad8a, sock: HCOLS[i] }), s: 0, v: 0, P: 0, Pavg: 0, phi: 0, z: 0, ph: [0, 0], per: [50, 110] }));
   const bikes = new THREE.Group(); bikes.visible = false; content.add(bikes); for (const r of riders) { r.bike.g.visible = false; bikes.add(r.bike.g); }      // a rider is shown only once the model is attached
-  /* ---- two white tigers (as in the Siegfried & Roy show): they wait at the start, set off once you are 3 m ahead and then keep 3 m behind you, one a little to the left, one to the right; they stand when you stop ---- */
-  const mkAnimal = () => ({ g: new THREE.Group(), P: null, s: 0, v: 0, qInit: false, qT: new THREE.Quaternion(), mA: new THREE.Matrix4(), f: new THREE.Vector3(), u: new THREE.Vector3(), l: new THREE.Vector3() });
-  const TA = mkAnimal(), TB = mkAnimal();
-  for (const A of [TA, TB]) { A.g.visible = false; content.add(A.g); }
-  if (window.TIGER_GLB) {
-    const fail = e => console.warn('tiger model', e);
-    try { const L = new GLTFLoader(); L.setMeshoptDecoder(MeshoptDecoder); L.parse(b64ToBuf(window.TIGER_GLB), '', gltf => { try {
+  /* ---- two Lipizzaner: they wait at the start, set off once you are 4 m ahead and then keep 4 m behind you, one a little to the left, one to the right; they stand when you stop ---- */
+  const mkAnimal = () => ({ g: new THREE.Group(), P: null, s: 0, v: 0, unit: 1, qInit: false, qT: new THREE.Quaternion(), mA: new THREE.Matrix4(), f: new THREE.Vector3(), u: new THREE.Vector3(), l: new THREE.Vector3() });
+  const HA = mkAnimal(), HB = mkAnimal();
+  for (const A of [HA, HB]) { A.g.visible = false; content.add(A.g); }
+  if (window.HORSE_GLB) {
+    const fail = e => console.warn('horse model', e);
+    try { const L = new GLTFLoader(); L.setMeshoptDecoder(MeshoptDecoder); L.parse(b64ToBuf(window.HORSE_GLB), '', gltf => { try {
       gltf.scene.traverse(o => { if (o.isMesh) { o.frustumCulled = false; o.castShadow = true; whiteCoat(o); } });
+      horseTack(gltf.scene);
       const twin = cloneSkinned(gltf.scene);
-      [[TA, gltf.scene, 0, 1], [TB, twin, 0.37, 0.93]].forEach(([A, root, phase, size]) => {
-        A.P = makeTiger(root, phase); A.g.add(A.P.obj); A.g.scale.setScalar(0.0125 / A.P.headY * size);   // head joint 1.25 m above the road: a little larger than life so they read from the saddle
+      [[HA, gltf.scene, 0, 1], [HB, twin, 0.37, 0.96]].forEach(([A, root, phase, size]) => {
+        A.P = makeHorse(root, gltf.animations, phase); A.g.add(A.P.obj);
+        A.unit = 2.05 / A.P.headY * size; A.g.scale.setScalar(A.unit * 0.01);    // head joint about 2 m above the road: a Lipizzaner of 1.57 m at the withers
       });
     } catch (e) { fail(e); } }, fail); } catch (e) { fail(e); }
   }
-  /* the white coat shines a little by day and glows after dark, so that the tigers can be seen */
+  /* the white coat and mane shine a little by day and glow after dark */
   function whiteCoat(mesh) {
     const m = mesh.material;
     m.metalness = 0;
+    if (!/Coat|Hair/i.test(m.name)) return;
     m.onBeforeCompile = sh => {
       sh.uniforms.uNight = TRAFFIC_GLOW;
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uNight;')
-        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * (0.14 + 0.3 * uNight);');
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * (0.1 + 0.22 * uNight);');
     };
     m.customProgramCacheKey = () => 'whiteCoat';
   }
@@ -2157,24 +2200,26 @@ const RIDE = (() => {
     const gx = at(RX, s) + tu * lat * 0.01, gu = at(RU, s) - tx * lat * 0.01;
     A.g.position.set(gx, laneY(gx, gu, at(RY, s)) - 0.0004, -gu);
   }
-  function stepTigers(dt) {
+  const hoofAt = new THREE.Vector3();
+  const hooves = (A, beats, pitch) => { for (let k = 0; k < beats; k++) SFX.clop(content.localToWorld(hoofAt.copy(A.g.position)), pitch, k * 0.022); };     // two hooves in one frame: a little apart
+  function stepHorses(dt) {
     const sw = $('optPanther'), en = R.on && (!sw || sw.checked), you = riders[0];
-    TA.g.visible = en && !!TA.P; TB.g.visible = en && !!TB.P; TRAFFIC_AVOID.xs[5] = TRAFFIC_AVOID.xs[6] = 1e6; if (!en) return;
-    if (you.s < 0.5 || R.t === 0) { TA.s = 0; TA.v = 0; }
+    HA.g.visible = en && !!HA.P; HB.g.visible = en && !!HB.P; TRAFFIC_AVOID.xs[5] = TRAFFIC_AVOID.xs[6] = 1e6; if (!en) return;
+    if (you.s < 0.5 || R.t === 0) { HA.s = 0; HA.v = 0; }
     else {
-      const e = you.s - 3 - TA.s, vd = e > 0 || TA.v > 0.05 ? Math.max(0, Math.min(22, you.v + e * 1.0)) : 0;
-      TA.v += Math.max(-8 * dt, Math.min(6 * dt, vd - TA.v)); TA.s = Math.min(LEN - 0.01, TA.s + TA.v * dt);
+      const e = you.s - 4 - HA.s, vd = e > 0 || HA.v > 0.05 ? Math.max(0, Math.min(22, you.v + e * 1.0)) : 0;
+      HA.v += Math.max(-8 * dt, Math.min(6 * dt, vd - HA.v)); HA.s = Math.min(LEN - 0.01, HA.s + HA.v * dt);
     }
     const latFor = (A, s, base) => {                                                          // move sideways out of the way of a rider level with the animal (riders do not steer round it)
       let lat = base; const sd = base < 0 ? -1 : 1;
-      for (let pass = 0; pass < 3; pass++) for (const r of riders) if (Math.abs(r.s - s) < 2.6 && Math.abs(lat - r.lane) < 0.75) lat = r.lane + sd * 0.75;
+      for (let pass = 0; pass < 3; pass++) for (const r of riders) if (Math.abs(r.s - s) < 3 && Math.abs(lat - r.lane) < 0.95) lat = r.lane + sd * 0.95;
       A.lat = A.lat === undefined ? lat : A.lat + (lat - A.lat) * (1 - Math.exp(-dt * 3)); return A.lat;
     };
     const report = (A, k) => { const p = A.g.position; TRAFFIC_AVOID.xs[k] = p.x; TRAFFIC_AVOID.us[k] = -p.z; const sa = Math.max(0, A.s - 2), sb = Math.min(LEN - 0.01, A.s + 2), hx = at(RX, sb) - at(RX, sa), hu = at(RU, sb) - at(RU, sa), hl = Math.hypot(hx, hu) || 1; TRAFFIC_AVOID.vx[k] = hx / hl * A.v * 0.01; TRAFFIC_AVOID.vu[k] = hu / hl * A.v * 0.01; };
-    if (TA.P) { putAnimal(TA, TA.s, latFor(TA, TA.s, -0.55), dt); TA.P.update(dt, TA.v); report(TA, 5); }
-    if (TB.P) {                                                                              // runs beside the first, drifting a little forwards and back
-      TB.s = Math.max(0, Math.min(LEN - 0.01, TA.s + (TA.v > 0.3 ? 0.3 * Math.sin(R.t * 0.35) - 0.1 : 0))); TB.v = TA.v;
-      putAnimal(TB, TB.s, latFor(TB, TB.s, 0.55), dt); TB.P.update(dt, TB.v); report(TB, 6);
+    if (HA.P) { putAnimal(HA, HA.s, latFor(HA, HA.s, -0.8), dt); hooves(HA, HA.P.update(dt, HA.v, HA.unit), 1); report(HA, 5); }
+    if (HB.P) {                                                                              // runs beside the first, drifting a little forwards and back
+      HB.s = Math.max(0, Math.min(LEN - 0.01, HA.s + (HA.v > 0.3 ? 0.3 * Math.sin(R.t * 0.35) - 0.1 : 0))); HB.v = HA.v;
+      putAnimal(HB, HB.s, latFor(HB, HB.s, 0.8), dt); hooves(HB, HB.P.update(dt, HB.v, HB.unit), 1.08); report(HB, 6);
     }
   }
   /* ---- jerseys: the white jersey and the shorts of the model texture are recoloured; at night the riders glow a little so that they can be seen ---- */
@@ -2285,7 +2330,7 @@ const RIDE = (() => {
 
   /* ---- start / stop ---- */
   /* Radio: a public internet radio stream played by the page itself (https only, as the page is) */
-const STATIONS = { oe1: 'https://orf-live.ors-shoutcast.at/oe1-q2a', wien: 'https://orf-live.ors-shoutcast.at/wie-q2a', oe3: 'https://orf-live.ors-shoutcast.at/oe3-q2a' };
+const STATIONS = { oe1: 'https://orf-live.ors-shoutcast.at/oe1-q2a', wien: 'https://orf-live.ors-shoutcast.at/wie-q2a', oe3: 'https://orf-live.ors-shoutcast.at/oe3-q2a', falco: 'https://falco-efgu.stream.laut.fm/falco-efgu' };
   const player = new Audio(); player.preload = 'none';
   let wanted = false;                                                        // the radio should be playing
   function radio(play) {
@@ -2317,7 +2362,7 @@ const STATIONS = { oe1: 'https://orf-live.ors-shoutcast.at/oe1-q2a', wien: 'http
     R.log = []; R.kj = 0; R.logT = 0;
     Object.assign(R, { camA: null, sweepT: 0, on: true, paused: false, started: false, finished: false, t: 0, power: 0, cad: 0, res: null, hr: 0, sent: null, lastSend: 0, camPos: null, camLook: null, ringCam: null, seen: performance.now(), demo: true });
     if (camP !== null && /^[0-5]$/.test(camP)) R.cam = +camP;
-    bikes.visible = true; TA.s = TB.s = s0; TA.v = 0; TA.qInit = TB.qInit = false; TA.lat = TB.lat = undefined; TRAFFIC_AVOID.on = true; $('rideHud').hidden = false; $('pDash').hidden = false; $('rhPause').textContent = tr('Pause'); $('rhMsg').textContent = '';
+    bikes.visible = true; HA.s = HB.s = s0; HA.v = 0; HA.qInit = HB.qInit = false; HA.lat = HB.lat = undefined; TRAFFIC_AVOID.on = true; $('rideHud').hidden = false; $('pDash').hidden = false; $('rhPause').textContent = tr('Pause'); $('rhMsg').textContent = '';
     try { if (forceSim) throw 0; const d = await api('/data?since=999999999'); R.next = d.next; R.demo = false; R.started = false; }       // an ergometer (paired, or the server) answers: live mode
     catch { R.demo = true; R.started = true; for (const r of riders) r.v = steadyV(r === riders[0] ? R.refP : compP(r, 0), at(GR, 0)); R.simV = riders[0].v; $('rhMsg').textContent = ''; }
     if (!R.demo) { $('rhMsg').textContent = tr('Waiting for the first pedal stroke'); await livePoll(); R.timer = setInterval(livePoll, 500); }
@@ -2336,7 +2381,7 @@ const STATIONS = { oe1: 'https://orf-live.ors-shoutcast.at/oe1-q2a', wien: 'http
   function stop() {
     if (!R.on) return;
     R.on = false; radio(false); clearInterval(R.timer); if (!R.demo || BT.on) api('/resistance', { level: RES_LO }).catch(() => {});
-    bikes.visible = false; TA.g.visible = TB.g.visible = false; TRAFFIC_AVOID.on = false; $('rideHud').hidden = true; $('pDash').hidden = true; banner('');
+    bikes.visible = false; HA.g.visible = HB.g.visible = false; TRAFFIC_AVOID.on = false; $('rideHud').hidden = true; $('pDash').hidden = true; banner('');
     const dir = new THREE.Vector3(); camera.getWorldDirection(dir); nav.yaw = Math.atan2(-dir.x, -dir.z); nav.pitch = Math.asin(clamp(dir.y, -1, 1)); nav.fly = null; nav.vel.set(0, 0, 0);
   }
   window.addEventListener('langchange', () => { if (R.on) { $('rhPause').textContent = tr(R.paused ? 'Resume' : 'Pause'); hud(); } });
@@ -2447,7 +2492,7 @@ const STATIONS = { oe1: 'https://orf-live.ors-shoutcast.at/oe1-q2a', wien: 'http
       r.Pavg += (r.P - r.Pavg) * (1 - Math.exp(-dt / 3)); poseBike(r.bike, r.phi); place(r, dt); TRAFFIC_AVOID.xs[i] = r.bike.g.position.x; TRAFFIC_AVOID.us[i] = -r.bike.g.position.z;
       { const sa = Math.max(0, r.s - 2), sb = Math.min(LEN - 0.01, r.s + 2), hx = at(RX, sb) - at(RX, sa), hu = at(RU, sb) - at(RU, sa), hl = Math.hypot(hx, hu) || 1; TRAFFIC_AVOID.vx[i] = hx / hl * r.v * 0.01; TRAFFIC_AVOID.vu[i] = hu / hl * r.v * 0.01; }
     });
-    try { stepTigers(R.paused ? 0 : dt); } catch (e) { TA.P = TB.P = null; TA.g.visible = TB.g.visible = false; console.warn('tigers stopped', e); }
+    try { stepHorses(R.paused ? 0 : dt); } catch (e) { HA.P = HB.P = null; HA.g.visible = HB.g.visible = false; console.warn('horses stopped', e); }
     if (sim > 0) {                                                            // ride log: one row per second of ride time (same columns as the EUR and Donauinsel logs, plus weight and mode)
       R.kj += you.P * sim / 1000; R.logT += sim;
       if (R.logT >= 1) {
@@ -2475,17 +2520,9 @@ const STATIONS = { oe1: 'https://orf-live.ors-shoutcast.at/oe1-q2a', wien: 'http
       const [rad, up, lap] = [[0.22, 0.06, 30], [0.45, 0.11, 40], [0.9, 0.22, 50]][R.cam - 1];
       if (R.ringCam !== R.cam) { R.ringCam = R.cam; R.ringA = 0; }               // every stage starts behind the rider
       R.ringA += dt * TAU / lap;
-      const a = R.camA + Math.PI + R.ringA, dx = Math.cos(a) * rad, dz = Math.sin(a) * rad, DIP = 0.34;    // DIP: at most this far down to the rider (height / distance), or they leave the picture (half the view angle is 0.41)
-      let y = py + up, near = 1;
-      for (let f = 0.2; f <= 1.001; f += 0.08) {                                 // buildings in the way: rise over them as far as DIP allows, else come closer
-        const roof = COLL.blocked(px + dx * f, -(pz + dz * f), py + (y - py) * f);
-        if (!roof) continue;
-        const need = py + (roof + 0.03 - py) / f;
-        if (need <= py + rad * DIP) y = Math.max(y, need); else { near = Math.max(0.2, f - 0.08); break; }
-      }
-      const x = px + dx * near, z = pz + dz * near;
-      y = Math.max(Math.min(y, py + rad * near * DIP), roadY(x, -z) + 0.03);
-      tmpPos.set(x, y, z); tmpLook.set(px, y, pz);
+      const a = R.camA + Math.PI + R.ringA, dx = Math.cos(a) * rad, dz = Math.sin(a) * rad;
+      const x = px + dx, z = pz + dz;
+      tmpPos.set(x, Math.max(py + up, roadY(x, -z) + 0.03), z); tmpLook.set(px, tmpPos.y, pz);
     } else if (R.cam === 5) {                                                  // stage 5: the drone circles the rider (one lap in 24 s, 14 m out, 4-6 m up, rising and sinking slowly), always looking at the rider
       R.orbA = (R.orbA || 0) + dt * TAU / 24; const rr = 0.14, hh = 0.05 + 0.015 * Math.sin(R.orbA * 0.5);
       tmpPos.set(px + Math.cos(R.orbA) * rr, 0, pz + Math.sin(R.orbA) * rr); tmpPos.y = Math.max(py + hh, roadY(tmpPos.x, -tmpPos.z) + 0.02);
@@ -2494,14 +2531,34 @@ const STATIONS = { oe1: 'https://orf-live.ors-shoutcast.at/oe1-q2a', wien: 'http
       const s1 = Math.min(LEN - 0.01, s0 + 15), sb = Math.max(0, s0 - 2); tmpPos.set(at(RX, sb), at(RY, sb) + 0.03, -at(RU, sb));      // 3 m high, 2 m behind: looks over the rider's helmet
       tmpLook.set(at(RX, s1), at(RY, s1) + 0.012, -at(RU, s1));
     }
+    /* the drone views (all but the rider's eyes) climb where the drone, or its view of the rider, would meet a building or a tree: up quickly, down again slowly */
+    if (R.cam !== 4) {
+      const ahead = you.v * 0.01, fx = Math.cos(R.camA), fz = Math.sin(R.camA), base = tmpPos.y;
+      let need = base;
+      if (!COLL.blocked(px, -pz, py + 0.02, 0.005))                                  // not while the rider is in a passage
+        for (const tau of [0, 0.8, 1.6]) {                                           // where the drone is now and where it will be in a moment (s)
+          const qx = px + fx * ahead * tau, qz = pz + fz * ahead * tau;
+          for (const f of [0.45, 0.65, 0.82, 1]) {                                   // along the line of sight from the rider to the drone
+            const x = qx + (tmpPos.x - px) * f, z = qz + (tmpPos.z - pz) * f;
+            for (let n = 0; n < 4; n++) { const y = py + (need - py) * f, top = obstacleTop(x, -z, y); if (!top) break; need = Math.max(need, py + (top + 0.015 - py) / f); }
+          }
+        }
+      const want = Math.min(need - base, 0.8), lift = R.lift || 0;
+      R.lift = !R.camPos ? want : lift + (want - lift) * (1 - Math.exp(-dt * (want > lift ? 4 : 0.5)));
+      tmpPos.y = base + R.lift;
+      if (R.cam === 0) tmpLook.lerp(new THREE.Vector3(px, py + 0.012, pz), Math.min(1, R.lift / 0.1));                  // high up: look at the rider
+      else if (R.cam < 4) { const flat = Math.hypot(tmpPos.x - px, tmpPos.z - pz); tmpLook.y = Math.min(tmpPos.y, py + 0.34 * flat); }      // keep the rider in the picture
+    }
     const rkLook = null;
     if (rkLook) tmpLook.copy(rkLook);
     if (!R.camPos) { R.camPos = tmpPos.clone(); R.camLook = tmpLook.clone(); } else { R.camPos.lerp(tmpPos, R.cam === 0 ? 1 - Math.exp(-dt * 9) : k); R.camLook.lerp(tmpLook, rkLook ? 1 - Math.exp(-dt * 3) : k); }
+    if (R.cam !== 4) for (let n = 0; n < 4; n++) { const top = obstacleTop(R.camPos.x, -R.camPos.z, R.camPos.y, 0.006); if (!top) break; R.camPos.y = top + 0.012; }      // never inside anything
     camera.position.copy(content.localToWorld(R.camPos.clone())); camera.lookAt(content.localToWorld(R.camLook.clone()));
     const wide = R.cam >= 1 && R.cam <= 3; camera.near = wide ? 0.02 : 0.012; camera.far = rkLook ? 400 : wide ? 100 : 60; camera.updateProjectionMatrix();     // near 1.2 m (the chase cameras are further from the riders), far 6 km: a longer range would leave too little depth precision for the lane on the asphalt
     const dir = new THREE.Vector3(); camera.getWorldDirection(dir); nav.yaw = Math.atan2(-dir.x, -dir.z); nav.pitch = Math.asin(clamp(dir.y, -1, 1));
     R.hudT -= dt; if (R.hudT <= 0) { R.hudT = 0.25; hud(); }
   }
+  const obstacleTop = (x, u, y, m = 0.015) => Math.max(COLL.blocked(x, u, y, m), treeTop(x, u, y, m));      // roof or crown the point is in, 0 in free air
   function hud() {
     const you = riders[0], g = at(GR, you.s);
     $('rhSpeed').textContent = (you.v * 3.6).toFixed(1); $('rhPower').textContent = Math.round(you.Pavg); $('rhCad').textContent = Math.round(R.demo ? Math.max(0, Math.min(110, 70 + 0.12 * (you.P - 150))) * (you.v > 0.2) : R.cad);
@@ -2513,7 +2570,7 @@ const STATIONS = { oe1: 'https://orf-live.ors-shoutcast.at/oe1-q2a', wien: 'http
     $('rhOrder').innerHTML = [0, 1].map(k => `<tr>${cell(k)}<td class="sp"></td>${cell(k + 2)}<td class="sp"></td>${cell(k + 4)}</tr>`).join('');      // three columns side by side: places 1-2, 3-4 and 5
   }
   if (new URLSearchParams(location.search).has('ride')) setTimeout(start, 1500);
-  return { get on() { return R.on; }, get finished() { return R.on && R.finished; }, step: stepRide, stop, start, LEN, lead: () => ({ you: riders[0].s, first: Math.max(...riders.map(r => r.s)) }), board: () => riders.slice().sort((a, b) => b.s - a.s).map(r => ({ name: tr(r.name), col: r.col, you: r === riders[0], gap: (r.s - riders[0].s) / Math.max(riders[0].v, 1) })), route: { RX, RU, RY, GR } };
+  return { get on() { return R.on; }, get music() { return !player.paused && player.readyState > 2; }, get finished() { return R.on && R.finished; }, step: stepRide, stop, start, LEN, lead: () => ({ you: riders[0].s, first: Math.max(...riders.map(r => r.s)) }), board: () => riders.slice().sort((a, b) => b.s - a.s).map(r => ({ name: tr(r.name), col: r.col, you: r === riders[0], gap: (r.s - riders[0].s) / Math.max(riders[0].v, 1) })), route: { RX, RU, RY, GR } };
 })();
 
 /*@@FX@@*/
@@ -2570,9 +2627,21 @@ const SFX = (() => {
     }
   };
   sfxHook = fire;
-  let tBlip = 0, tSplash = 0;
-  return { step(t) {
+  let clickBuf = null;                                            // white noise for the click of a shoe on the paving
+  const clop = (p, pitch = 1, delay = 0) => {                     // one hoofbeat of an iron shoe on cobbles: a muffled clack with a faint ring over a soft thud, fading with the distance of the camera
+    if (!ctx || ctx.state !== 'running' || !on()) return; const v = vol(p, 0.7); if (v < 0.02) return;
+    if (!clickBuf) { clickBuf = ctx.createBuffer(1, ctx.sampleRate / 4, ctx.sampleRate); const d = clickBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+    const t0 = ctx.currentTime + delay, q = pitch * (0.92 + Math.random() * 0.16), a = v * (0.8 + Math.random() * 0.4);
+    const n = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); n.buffer = clickBuf; f.type = 'bandpass'; f.frequency.value = 1300 * q; f.Q.value = 2.5;     // the sharp crack on the stone
+    env(g, t0, 0.002, 0.6 * a, 0.045); n.connect(f); f.connect(g); g.connect(master); n.start(t0, Math.random() * 0.15); n.stop(t0 + 0.06);
+    for (const [freq, peak, dec] of [[1350, 0.08, 0.05], [2200, 0.035, 0.035]]) {                                                                          // the ring of the iron shoe
+      const r = ctx.createOscillator(), rg = ctx.createGain(); r.type = 'sine'; r.frequency.value = freq * q; env(rg, t0, 0.001, peak * a, dec); r.connect(rg); rg.connect(master); r.start(t0); r.stop(t0 + dec + 0.03); }
+    const o = ctx.createOscillator(), og = ctx.createGain(); o.frequency.setValueAtTime(190 * q, t0); o.frequency.exponentialRampToValueAtTime(75 * q, t0 + 0.06);
+    env(og, t0, 0.003, 0.24 * a, 0.075); o.connect(og); og.connect(master); o.start(t0); o.stop(t0 + 0.1);
+  };
+  return { clop, step(t) {
     if (!ctx) return; const ok = on(); scene.updateMatrixWorld(false);
+    master.gain.setTargetAtTime(RIDE.music ? 0.25 : 0.6, ctx.currentTime, 0.4);      // the radio stays in front: while it plays, all effects are turned down
     for (const k of ['laser', 'rocket', 'jet']) { const F = FX3[k]; if (!F) continue; wp[k] = wp[k] || content.localToWorld(P(F.x, F.u, F.y + 0.3)); }
     if (FX3.laser && !wp.laserPts) wp.laserPts = [1.2, 2.5, 4, 6].map(h => content.localToWorld(P(FX3.laser.x, FX3.laser.u, FX3.laser.y + h)));       // points up the beams (800 m tall): the beams show above the houses although their foot is hidden
     if (ctx.state === 'suspended') ctx.resume();
@@ -2616,8 +2685,15 @@ const BLIMP = (() => { try {
   const gondola = new THREE.Mesh(new THREE.CapsuleGeometry(0.9, 4.5, 4, 12).rotateZ(Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x30303c, emissive: 0xffb030, emissiveIntensity: 0.45 }));
   gondola.position.set(1, 8.5, 0); g.add(gondola);
   const cableMat = new THREE.MeshBasicMaterial({ color: 0x555560 });
-  for (const [ax, ay, az, bx, by, bz] of [-1, 1].flatMap(k => [[-24, 9.4, 5.8 * k, -12.5, 12, 0.8 * k], [-24, 2.6, 5.8 * k, -8, 9.8, 0.8 * k]])) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1, 5), cableMat), a = new THREE.Vector3(ax, ay, az), b = new THREE.Vector3(bx, by, bz);
-    c.position.copy(a).add(b).multiplyScalar(0.5); c.scale.y = a.distanceTo(b); c.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize()); g.add(c); }
+  /* The towed screen has its own frame: it runs along the route behind the ship, so it stays over the yellow lane in bends instead of swinging out with the tail.
+   * TOW: its distance behind the middle of the ship (m); cables and the lamps round it are moved along with it. */
+  const TOW = 24, tow = new THREE.Group(); tow.position.x = -TOW; tow.updateMatrix(); g.add(tow);
+  const cables = [-1, 1].flatMap(k => [[[0, 9.4, 5.8 * k], [-12.5, 12, 0.8 * k]], [[0, 2.6, 5.8 * k], [-8, 9.8, 0.8 * k]]]).map(([a, b]) => {
+    const mesh = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1, 5), cableMat); g.add(mesh); return { mesh, from: new THREE.Vector3(...a), to: new THREE.Vector3(...b) }; });
+  const up = new THREE.Vector3(0, 1, 0), end = new THREE.Vector3(), span = new THREE.Vector3();
+  const rig = () => { for (const c of cables) { end.copy(c.from).applyMatrix4(tow.matrix); span.copy(c.to).sub(end);
+    c.mesh.position.copy(end).addScaledVector(span, 0.5); c.mesh.scale.y = span.length(); c.mesh.quaternion.setFromUnitVectors(up, span.normalize()); } };
+  rig();
 
   /* LED boards: text is drawn small, then every lit pixel becomes a glowing dot */
   const board = (cols, rows) => {
@@ -2637,8 +2713,8 @@ const BLIMP = (() => { try {
   };
   const rear = board(120, 68), side = board(512, 18);
   side.tex.wrapS = THREE.RepeatWrapping; side.tex.repeat.x = 200 / 512;                        // the flanks show 200 of 512 columns; the text runs by moving the texture, not by redrawing it
-  const rearMesh = new THREE.Mesh(new THREE.PlaneGeometry(11.3, 6.4), rear.mat); rearMesh.position.set(-24.15, 6, 0); rearMesh.rotation.y = -Math.PI / 2; g.add(rearMesh);
-  const backing = new THREE.Mesh(new THREE.BoxGeometry(0.2, 6.8, 11.7), cableMat); backing.position.set(-24, 6, 0); g.add(backing);
+  const rearMesh = new THREE.Mesh(new THREE.PlaneGeometry(11.3, 6.4), rear.mat); rearMesh.position.set(-0.15, 6, 0); rearMesh.rotation.y = -Math.PI / 2; tow.add(rearMesh);
+  const backing = new THREE.Mesh(new THREE.BoxGeometry(0.2, 6.8, 11.7), cableMat); backing.position.set(0, 6, 0); tow.add(backing);
   for (const k of [-1, 1]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(18, 1.62), side.mat); m.position.set(1, 13, k * (R + 0.12)); m.rotation.y = k > 0 ? 0 : Math.PI; g.add(m); }
 
   /* lamps: chasing strings round the rear board and the widest part of the hull, strobes at nose, tail and fins, a soft glow around the whole ship */
@@ -2652,6 +2728,7 @@ const BLIMP = (() => { try {
   for (let i = 1; i < 12; i++) lamp(frame, -24.25, 2.7 + i * 6.6 / 12, -5.75);
   for (const x of [-8, 0, 8]) { const r = radius(x / L + 0.5) + 0.15; for (let i = 0; i < 28; i++) lamp(rings, x, 13 + Math.sin(i / 28 * Math.PI * 2) * r, Math.cos(i / 28 * Math.PI * 2) * r); }
   lamp(strobes, L / 2 + 0.2, 13, 0); lamp(strobes, -L / 2 - 0.2, 13, 0); for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + Math.PI / 4; lamp(strobes, -13, 13 + Math.cos(a) * 5.4, Math.sin(a) * 5.4); }
+  const framePos = frame.map(i => new THREE.Vector3(lampPos[i * 3] + TOW, lampPos[i * 3 + 1], lampPos[i * 3 + 2])), back = new THREE.Matrix4(), yawQ = new THREE.Quaternion();   // the frame lamps, relative to the screen
   const lampCol = new Float32Array(lampPos.length), lampGeo = new THREE.BufferGeometry();
   lampGeo.setAttribute('position', new THREE.Float32BufferAttribute(lampPos, 3)); lampGeo.setAttribute('color', new THREE.BufferAttribute(lampCol, 3));
   const lamps = new THREE.Points(lampGeo, new THREE.PointsMaterial({ size: 0.011, map: dot, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
@@ -2691,8 +2768,15 @@ const BLIMP = (() => { try {
     const at = (a, m) => { const f = Math.max(0, Math.min(last - 0.001, m / 2)), i = Math.floor(f); return a[i] + (a[i + 1] - a[i]) * (f - i); };
     const hx = at(R0.RX, s + 25) - at(R0.RX, s - 25), hu = at(R0.RU, s + 25) - at(R0.RU, s - 25);
     const over = Math.max(0, s - last * 2) * 0.01, h = Math.hypot(hx, hu) || 1;                        // past the finish it flies straight on
-    g.position.set(at(R0.RX, s) + hx / h * over, at(R0.RY, s) + 0.004 * Math.sin(t * 0.9), -(at(R0.RU, s) + hu / h * over));
+    const bob = 0.004 * Math.sin(t * 0.9);
+    g.position.set(at(R0.RX, s) + hx / h * over, at(R0.RY, s) + bob, -(at(R0.RU, s) + hu / h * over));
     g.rotation.set(0.025 * Math.sin(t * 0.7), Math.atan2(hu, hx), 0);
+    // the screen: on the route TOW metres back, facing along it
+    const q = s - TOW, qx = at(R0.RX, q + 8) - at(R0.RX, q - 8), qu = at(R0.RU, q + 8) - at(R0.RU, q - 8), qh = Math.hypot(qx, qu) || 1, qo = Math.max(0, q - last * 2) * 0.01;
+    g.updateMatrix(); back.copy(g.matrix).invert();
+    tow.position.set(at(R0.RX, q) + qx / qh * qo, at(R0.RY, q) + bob, -(at(R0.RU, q) + qu / qh * qo)).applyMatrix4(back);
+    tow.quaternion.copy(g.quaternion).invert().multiply(yawQ.setFromAxisAngle(up, Math.atan2(qu, qx))); tow.updateMatrix(); rig();
+    frame.forEach((i, n) => { end.copy(framePos[n]).applyMatrix4(tow.matrix); lampGeo.attributes.position.setXYZ(i, end.x, end.y, end.z); }); lampGeo.attributes.position.needsUpdate = true;
     const beat = Math.floor(t * 12);
     frame.forEach((i, n) => setLamp(i, n / 24 + t * 0.6, (n + beat) % 3 ? 0.18 : 0.75));
     rings.forEach((i, n) => setLamp(i, Math.floor(n / 28) / 3 + t * 0.25, (n - beat) % 4 ? 0.2 : 0.7));
@@ -2773,7 +2857,8 @@ renderer.setAnimationLoop(() => {
   renderer.clear();
   if (!FISH.on) target.samples = 0;                     // the multisampled picture is resolved once, after the city, not after the sky as well
   renderer.render(skyScene, skyCamera);
-  target.samples = POST.samples; target.depthBuffer = false;                    // resolve the colours only, not the depth
+  target.samples = POST.samples;
+  if (!FISH.on) target.depthBuffer = false;    // resolve the colours only, not the depth (not with the fisheye: the target is first bound below, and rebuilt like that it would be left without depth)
   renderer.clearDepth();
   fitShadow();
   stepTiles();

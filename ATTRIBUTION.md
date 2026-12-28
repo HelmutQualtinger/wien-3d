@@ -9,10 +9,10 @@
 
 All sights are procedural models written for this project. No third-party building models are used. The facades of the other houses are patterns, not the real facades.
 
-## Rider and tigers (taken over from `../vegas.html`)
+## Rider (taken over from `../vegas.html`) and horses
 
 - "Cyclist - racing position - free 3d printable" by Andy woodhead, https://sketchfab.com/3d-models/cyclist-racing-position-free-3d-printable-f97acacd76be484dbf0243d82f6a1c44, CC BY 4.0. Changed: base, chain and lower legs removed, meshes decimated, recoloured.
-- "White Tiger (RIGGED ANIMATED)" by MotionStreamStudios, https://sketchfab.com/3d-models/white-tiger-rigged-animated-9dd099d283e54f99b7cbd40b531b1a29, CC BY 4.0. Changed: idle animation removed, textures and mesh compressed.
+- "WHITE STALLION Ultra- Realistic Animated Horse" by arifxten3d, https://sketchfab.com/3d-models/4a9d0e5a64b84ce69771b7e6f820baba, CC BY 4.0 (the two Lipizzaner; `horse_data.js`, built by `tools/build_horse_data.py`). Changed: 7 of 140 animations kept, textures 1024 px WebP, mesh compressed.
 
 CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
 
@@ -26,4 +26,4 @@ CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
 
 - three.js (MIT), loaded from unpkg.
 - Temperature: Open-Meteo (CC BY 4.0).
-- Radio: streams of the ORF, played from the broadcaster's server.
+- Radio: streams of the ORF, played from the broadcaster's server, and the user station "falco-efgu" of laut.fm ("Falco Radio"), played from laut.fm.

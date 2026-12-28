@@ -1,5 +1,6 @@
 /* ---------------- Water, tram tracks, hedges and trees ---------------- */
 let stepTrees = () => { };
+let treeTop = () => 0;                      // (x, u, y, margin): top of a tree whose crown the point is in (or within the margin of), else 0
 {
   const mk = c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.16, metalness: 0.1, emissive: c, emissiveIntensity: 0.05, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   const canal = mk(0x4d6b5c), pond = mk(0x3f7f86); canal.onBeforeCompile = pond.onBeforeCompile = sh => { Object.assign(sh.uniforms, SKY_U);      // the surface mirrors the sky, with small waves
@@ -37,6 +38,12 @@ let stepTrees = () => { };
   const mt = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, side: THREE.DoubleSide, flatShading: true }), T = DATA.trees, N = T.length / 3, M = new Float32Array(N * 16), X = new Float32Array(N), U = new Float32Array(N), mm = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), tint = [];
   for (let i = 0; i < N; i++) { const x = X[i] = T[i * 3] * DM, u = U[i] = T[i * 3 + 1] * DM, h = T[i * 3 + 2] * DM, w = h * (0.75 + 0.35 * rnd()); q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rnd() * 6.28); mm.compose(P(x, u, terrainY(x, u) - 0.001), q, s.set(w, h, w)).toArray(M, i * 16); tint.push(new THREE.Color().setHSL(0.24 + 0.05 * rnd(), 0.1, 0.8 + 0.2 * rnd())); }
   const pair = [true, false].map(f => { const m = new THREE.InstancedMesh(tree(f), mt, f ? 1200 : N); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.count = 0; m.setColorAt(0, tint[0]); content.add(m); return m; });
+  { const grid = new Map(), key = (i, j) => i * 100003 + j;
+    for (let i = 0; i < N; i++) { const e = i * 16, w = Math.hypot(M[e], M[e + 1], M[e + 2]), h = Math.hypot(M[e + 4], M[e + 5], M[e + 6]), y = M[e + 13];
+      const k = key(Math.floor(X[i] / 0.5), Math.floor(U[i] / 0.5)); let l = grid.get(k); if (!l) grid.set(k, l = []); l.push([X[i], U[i], 0.36 * w, y + 0.33 * h, y + 1.02 * h]); }
+    treeTop = (x, u, y, m = 0.015) => { const a = Math.floor(x / 0.5), b = Math.floor(u / 0.5); let top = 0;
+      for (let i = a - 1; i <= a + 1; i++) for (let j = b - 1; j <= b + 1; j++) for (const t of grid.get(key(i, j)) || []) if (y > t[3] - m && y < t[4] + m && Math.hypot(x - t[0], u - t[1]) < t[2] + m) top = Math.max(top, t[4]);
+      return top; }; }
   const seen = new THREE.Vector3(1e9, 0, 0), here = new THREE.Vector3(), dir = new THREE.Vector3(), was = new THREE.Vector3();
   stepTrees = () => { content.worldToLocal(here.copy(camera.position)); camera.getWorldDirection(dir); if (here.distanceTo(seen) < 0.25 && dir.dot(was) > 0.985) return; seen.copy(here); was.copy(dir); const n = [0, 0];
     for (let i = 0; i < N; i++) { const dx = X[i] - here.x, dz = -U[i] - here.z, d = Math.hypot(dx, dz, here.y - 0.25); if (d > 0.8 && (dx * dir.x + dz * dir.z) < -0.4 * d && dir.y > -0.6) continue; let k = d < 1.7 && n[0] < 1200 ? 0 : 1; const o = n[k]++; pair[k].instanceMatrix.array.set(M.subarray(i * 16, i * 16 + 16), o * 16); tint[i].toArray(pair[k].instanceColor.array, o * 3); }
