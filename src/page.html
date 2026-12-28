@@ -1262,15 +1262,17 @@ function flyTo(dest, look, dur = 1.2) {                  // smooth flight to des
   nav.fly = { t: 0, dur, from: camera.position.clone(), to: dest, yaw0: nav.yaw, pitch0: nav.pitch, dyaw: wrapAngle(a.yaw - nav.yaw), pitch1: a.pitch };
   nav.aim = null; nav.vel.set(0, 0, 0);
 }
-function flyToSight(T) {
+function flyToSight(T, dur = 1.8) {
   const base = T.from ?? Math.atan2(0.77, -0.55);                  // approach from the south-west, then try other sides if blocked
   const target = T.pos.clone();
+  let dest = new THREE.Vector3(target.x, target.y + T.dist, target.z + 0.01);
   for (let a = 0; a < 12; a++) {
     const ang = base + a * Math.PI / 6, d = T.dist * 0.9;
-    const dest = new THREE.Vector3(target.x + Math.cos(ang) * d, Math.max(groundAt(target.x + Math.cos(ang) * d, target.z + Math.sin(ang) * d) + EYE, T.from === undefined ? target.y * 0.7 : target.y + d * Math.tan(T.el)), target.z + Math.sin(ang) * d);
-    if (isFree(dest.x, dest.y, dest.z)) { flyTo(dest, target, 1.8); return; }
+    const cand = new THREE.Vector3(target.x + Math.cos(ang) * d, Math.max(groundAt(target.x + Math.cos(ang) * d, target.z + Math.sin(ang) * d) + EYE, T.from === undefined ? target.y * 0.7 : target.y + d * Math.tan(T.el)), target.z + Math.sin(ang) * d);
+    if (isFree(cand.x, cand.y, cand.z)) { dest = cand; break; }
   }
-  flyTo(new THREE.Vector3(target.x, target.y + T.dist, target.z + 0.01), target, 1.8);
+  if (dur > 0) { flyTo(dest, target, dur); return; }
+  const ang = lookAnglesTo(dest, target); camera.position.copy(dest); nav.yaw = ang.yaw; nav.pitch = ang.pitch; nav.fly = null; nav.aim = null; nav.vel.set(0, 0, 0);
 }
 function viewPanel(m) {                                  // fly in front of an LED panel, level with its centre, looking straight at it
   const p = m.userData.panel; scene.updateMatrixWorld(true);
@@ -2730,6 +2732,7 @@ const QUALITY = { steps: [1, 0.85, 0.7, 0.58, 0.5], at: 0, low: 0, high: 0, fail
 }, set(i) { this.at = i; this.low = this.high = 0; renderer.setPixelRatio(Math.max(0.75, pixelRatio() * this.steps[i])); } };
 const fpsEl = document.getElementById('fps'); let fpsN = 0, fpsT = performance.now();
 window.__wien = { THREE, scene, camera, content, renderer, nav, sky, DATA, LANDMARKS, SIGHT_TARGETS, RIDE, COLL, QUALITY, POST, TRAMS, SHIPS, HOUSE_STATS, flyToSight, terrainY, roadY, SITE_AT, landmarkGroup };      // for tests from the console
+{ const s = new URLSearchParams(location.search).get('sight'); if (s && SIGHT_TARGETS[s]) flyToSight(SIGHT_TARGETS[s], 0); }
 renderer.setAnimationLoop(() => {
   const now = performance.now(), wdt = Math.min((now - (window.__wl || now)) / 1000, 0.1); window.__wl = now;
   fpsN++; if (now - fpsT >= 500) { const f = fpsN * 1000 / (now - fpsT); fpsEl.textContent = Math.round(f) + ' fps'; fpsN = 0; fpsT = now;
