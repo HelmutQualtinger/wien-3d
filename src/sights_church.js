@@ -93,7 +93,7 @@ BUILD.pest = (G, S, L) => {
 /* Stadttempel, Seitenstettengasse 4 (Joseph Kornhäusel, 1826): the synagogue itself is hidden behind this town house of 14 bays; front after photographs, heights estimated from them */
 BUILD.synag = (G, S, L) => {
   const K = KIT;
-  K.waveFlag(G, 6.9, K.ground(L, S, 6.9, 0), 0, 37.5, 14.5, 9.0, K.psFlag(), { ry: Math.PI, phase: 0.4, amp: 0.05 });
+  K.waveFlag(G, 6.9, K.ground(L, S, 6.9, 0), 0, 2.45, 1.35, 0.85, K.psFlag(), { ry: -Math.PI / 2, phase: 0.4, amp: 0.05 });
   // frame of the front: x along the wall (19.4 = west end), z = 0 the plaster, y = 0 the pavement at the portal
   const F = new THREE.Group(), W = 38.92, H2 = W / 2, tilt = Math.atan2(1.4, 38.9), PX = 13.9; F.rotation.y = -tilt; const gy = (x, z = 0.5) => K.ground(L, S, 0.05 + x * Math.cos(tilt), -3.2 + x * Math.sin(tilt) + z), Y0 = gy(PX); F.position.set(0.05, Y0, -3.2); G.add(F);
   const foot = x => gy(x) - Y0, low = Math.min(foot(-H2), foot(0), foot(H2)) - 0.6;
