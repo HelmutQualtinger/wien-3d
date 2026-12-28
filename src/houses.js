@@ -142,7 +142,7 @@ const HOUSE_STATS = {}, FRESCO_WALLS = [];          // street walls near the Nas
       for (let i = 0; i < n; i++) { const c = w[i] || '0'; if (c === '1') continue; const e = (i + 1) % n, ax = r[i * 2], au = r[i * 2 + 1], bx = r[e * 2], bu = r[e * 2 + 1], len = Math.hypot(bx - ax, bu - au) * 100; if (len < 0.05) continue;
         const nb = Math.max(1, Math.round(len / BAY)), blank = sty < 0 || c === '2' || len < 1.5 || PLAIN, s = blank ? code(L.blank) : code(40 + (c === '3' && sty < 6 ? 8 : sty), nf);
         H.face([[ax, au, y0], [bx, bu, y0], [bx, bu, top], [ax, au, top]], blank ? one(len / 3, wh / 3) : one(nb, nf), c === '2' ? fire : wall, s, j);
-        if (real && k === 0 && c === '0' && !blank && sty !== 5 && len > 3 && ax > -6 && ax < 0 && au > 2 && au < 7) FRESCO_WALLS.push({ ax, au, bx, bu, y0, top, nb, nf });
+        if (real && k === 0 && c === '0' && !blank && sty !== 5 && len > 3 && ax > -6 && ax < 0 && au > 2 && au < 7) FRESCO_WALLS.push({ ax, au, bx, bu, y0, top, nb, nf, house: o });
         if (!orn || c !== '0' || len < 1.2) continue;
         // main cornice: underside, face, top
         const tx = (bx - ax) / len * 100, tu = (bu - au) / len * 100, nx = tu, nu = -tx, big = wh > 13 ? 1 : 0.6, p = 0.0075 * big, ch = 0.011 * big, g = q => { const v = (q + n) % n; return (w[v] || '0') === '0'; };
@@ -177,8 +177,8 @@ const HOUSE_STATS = {}, FRESCO_WALLS = [];          // street walls near the Nas
       else lift(1, 0, top, top + rh);
     } else H.flat(rings, top, st === 0 ? wall : tmp.copy(METAL[2]).lerp(WHITE, 0.25).clone(), code(L.gravel), j);
   }
-  const SKIP_B = new Set([4887, 4889, 4893, 4894, 4895, 4906, 5035, 5036, 5037, 5038, 5088, 5091]);       // replaced by custom Hofburg wings in sights_hofburg.js
-  { const b = DATA.b[789] = DATA.b[789].slice(), w = b[7][0]; b[1] = 200; b[7] = [w.slice(0, 2) + '1' + w.slice(3)]; }      // Stadttempel: the street wing (front and roof) is modelled in BUILD.synag
+  const SKIP_B = new Set([4884, 4886, 4890, 4891, 4892, 4903, 5020, 5021, 5022, 5023, 5066, 5069]);       // replaced by custom Hofburg wings in sights_hofburg.js
+  { const b = DATA.b[787] = DATA.b[787].slice(), w = b[7][0]; b[1] = 200; b[7] = [w.slice(0, 2) + '1' + w.slice(3)]; }      // Stadttempel: the street wing (front and roof) is modelled in BUILD.synag
   for (let i = 0; i < DATA.b.length; i++) if (!SKIP_B.has(i)) house(DATA.b[i], true);
   HOUSE_STATS.real = DATA.b.length;
   // beyond the edge of the data: schematic blocks (invented, only as a background)

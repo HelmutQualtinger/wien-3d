@@ -1,7 +1,7 @@
 /* ---------------- Ground: terrain grid (10 m) with a painted map of parks, paths, squares and pavements; a coarse skirt and the hills of the Vienna Woods outside ---------------- */
 {
   const nx = TER.nx, nu = TER.nu, X0 = TER.x0, U0 = TER.u0, WX = (nx - 1) * TER.step, WU = (nu - 1) * TER.step;
-  const CW = 4096, CH = Math.min(renderer.capabilities.maxTextureSize, 5120), cv = document.createElement('canvas'); cv.width = CW; cv.height = CH;
+  const CW = LITE ? 2048 : 4096, CH = Math.min(renderer.capabilities.maxTextureSize, LITE ? 2560 : 5120), cv = document.createElement('canvas'); cv.width = CW; cv.height = CH;
   { const g = cv.getContext('2d'), X = x => (x - X0) / WX * CW, Y = u => CH - (u - U0) / WU * CH, S = CW / WX;
     const ring = r => { for (let i = 0; i < r.length; i += 2) g[i ? 'lineTo' : 'moveTo'](X(r[i]), Y(r[i + 1])); g.closePath(); };
     const area = (rs, col) => { g.beginPath(); rs.forEach(ring); g.fillStyle = col; g.fill('evenodd'); };

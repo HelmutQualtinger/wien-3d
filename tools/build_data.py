@@ -27,7 +27,8 @@ SITES = {
     'tor': ([26587369], 228), 'rath': ([11101, 1075908162], 100), 'uni': ([1441683], 100), 'votiv': ([9858714], 120), 'ring': ([160760218], 330), 'boerse': ([29871], 325),
     'burg': ([8083399], 280), 'steph': ([212496461], 306), 'gest': ([79614060], 255), 'urania': ([9703218], 270), 'pest': ([107803504], 135),
     'karlr': ([309323012], 140), 'eugen': ([309374238], 317),            # the two equestrian statues on Heldenplatz
-    'secession': ([25371168], 137), 'nasch': ([29320733], 45), 'russen': ([187078721], 337), 'belvo': ([5887599], 171), 'belvu': ([31313338], 171), 'orang': ([31313348], 171)}
+    'secession': ([25371168], 137), 'nasch': ([29320733], 45), 'russen': ([187078721], 337), 'belvo': ([5887599], 171), 'belvu': ([31313338], 171), 'orang': ([31313348], 171),
+    'theseus': ([9245795], 170), 'volkst': ([25344363], 90), 'rossau': ([11154], 145)}
 DROP = {3898175, 1022701012, *range(1108356879, 1108356883), 1108356895, 1108356896, 1108356899, 1108356900, 1108356905, 1108356906}                                                         # outline of the whole Hofburg; its wings are mapped one by one
 CANAL = 65901                                                   # relation of the Donaukanal; the other rivers are parts of the Wien
 BADESCHIFF = 361672179                                          # mapped as a building; drawn as a ship (src/ships.js)
