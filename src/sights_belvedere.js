@@ -39,6 +39,11 @@ BUILD.russen = (G, S, L) => {
   for (const k of [-1, 1]) { const hx = X + k * 15, y = 0; const hd = K.stone(0x3c6a34, 0.05); box(G, 12, 1, 1.4, hd, hx, y, 17); }
   /* rim of the high jet fountain (the jets themselves are in fx.js) */
   const [fx, fz] = SITE_LOC(L.key, 6.74, 4.31), fy = K.ground(L, S, fx, fz); K.lathe(G, [[19, -0.3], [19, 0.6], [18, 0.6], [18, 0.2]], st, fx, fy, fz, 56); cyl(G, 18.1, 18.1, 0.1, K.basinWater(), fx, fy + 0.3, fz, 56); K.lathe(G, [[8, 0], [8, 1], [7.2, 1.1], [3, 1.4], [2.6, 2.2], [0, 2.3]], gr, fx, fy + 0.2, fz, 40);
+  /* ring of large Russian flags around the monument and fountain */
+  const ruTex = K.ruFlag(), gy = (x, z) => K.ground(L, S, x, z); let fi = 0;
+  for (let i = 0; i < 9; i++) { const a = Math.PI + 0.08 + (i + 0.5) / 9 * (Math.PI - 0.16), x = -0.4 + Math.cos(a) * 29.5, z = 9.6 + Math.sin(a) * 28.5; K.waveFlag(G, x, gy(x, z), z, 22, 8.2, 5.2, ruTex, { ry: 0.3, phase: fi++ * 0.9 }); }
+  for (const [x, z, h, w, fh] of [[-29.5, 13.5, 28, 10.5, 6.8], [29.5, 13.5, 28, 10.5, 6.8], [-22, 23, 24, 9.0, 5.8], [22, 23, 24, 9.0, 5.8], [-25, 42, 20, 8.2, 5.2], [25, 42, 20, 8.2, 5.2], [-24, 58, 20, 8.2, 5.2], [24, 58, 20, 8.2, 5.2]])
+    K.waveFlag(G, x, gy(x, z), z, h, w, fh, ruTex, { ry: 0.3, phase: fi++ * 0.9 });
 };
 const belvC = 0xefe3c4;
 BUILD.belvo = (G, S, L) => {

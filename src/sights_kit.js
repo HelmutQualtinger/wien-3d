@@ -101,6 +101,18 @@ const KIT = (() => {
   const steps = (G, x, z, w, n, rise, run, m, y = 0) => { for (let i = 0; i < n; i++) box(G, w, rise * (n - i), run, m, x, y, z + (i + 0.5) * run); };
   const text = (G, str, w, h, x, y, z, fg, ry = 0, font = 'Georgia, serif', bg = null) => { const lines = [].concat(str), t = labelTex(1024, Math.max(32, Math.round(1024 * h / w)), (g, W, H) => { if (bg) { g.fillStyle = bg; g.fillRect(0, 0, W, H); } g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle'; lines.forEach((s, i) => { let px = H / lines.length * 0.8; g.font = `600 ${px}px ${font}`; const q = g.measureText(s).width; if (q > W * 0.96) g.font = `600 ${px * W * 0.96 / q}px ${font}`; g.fillText(s, W / 2, H * (i + 0.5) / lines.length); }); }); const m = mat(0xffffff, { map: t, night: 0.5 }); if (!bg) { m.transparent = true; m.alphaTest = 0.35; } m.polygonOffset = true; m.polygonOffsetFactor = -2; const o = put(G, new THREE.PlaneGeometry(w, h), m, x, y, z); o.rotation.y = ry; o.castShadow = false; return o; };
   const flag = (G, x, y, z, h, cs = [0xc8102e, 0xffffff, 0xc8102e]) => { cyl(G, 0.09, 0.05, h, stone(0xd8d8d8, 0.1), x, y, z, 6); cs.forEach((c, i) => box(G, 2.6, 0.55, 0.04, stone(c, 0.3), x + 1.35, y + h - 0.6 - i * 0.55, z)); };
+  const waveFlag = (G, x, y, z, h, w, fh, tex, o = {}) => {
+    const r = Math.max(0.08, h * 0.008), poleM = mat(0xd8d8dc, { rough: 0.35, metal: 0.7, night: 0.15 }), baseM = stone(0x88847c, 0.25);
+    cyl(G, r * 2.2, r * 2.6, 0.45, baseM, x, y, z, 10); cyl(G, r, r * 0.55, h, poleM, x, y + 0.45, z, 10); ball(G, x, y + h + 0.55, z, r * 1.45, M.gold(), 1, 8);
+    const seg = 14, g = new THREE.PlaneGeometry(w, fh, seg, 1); g.translate(w / 2 + r * 0.8, 0, 0);
+    const p = g.attributes.position, base = Float32Array.from(p.array), amp = o.amp ?? 0.09, ph = o.phase ?? 0;
+    const m = mat(0xffffff, { map: tex, night: o.night ?? 0.85, rough: 0.7, metal: 0, side: THREE.DoubleSide });
+    const mesh = put(G, g, m, x, y + h + 0.15 - fh / 2, z); mesh.rotation.y = o.ry || 0;
+    SITE_ANIM.push(t => { for (let i = 0; i < p.count; i++) { const bx = base[i * 3], u = Math.max(0, bx / w); p.setZ(i, Math.sin(u * 5.2 - t * 3.1 + ph) * u * w * amp); } p.needsUpdate = true; g.computeVertexNormals(); });
+    return mesh;
+  };
+  const ruFlag = () => labelTex(256, 160, (g, W, H) => { g.fillStyle = '#ffffff'; g.fillRect(0, 0, W, H / 3); g.fillStyle = '#0039a6'; g.fillRect(0, H / 3, W, H / 3); g.fillStyle = '#d52b1e'; g.fillRect(0, 2 * H / 3, W, H / 3); });
+  const psFlag = () => labelTex(256, 160, (g, W, H) => { g.fillStyle = '#111111'; g.fillRect(0, 0, W, H / 3); g.fillStyle = '#ffffff'; g.fillRect(0, H / 3, W, H / 3); g.fillStyle = '#007a3d'; g.fillRect(0, 2 * H / 3, W, H / 3); g.fillStyle = '#ce1126'; g.beginPath(); g.moveTo(0, 0); g.lineTo(W * 0.38, H / 2); g.lineTo(0, H); g.closePath(); g.fill(); });
   const partOf = (S, id) => { const p = S.parts.find(q => q.id === id); if (!p) throw new Error('part ' + id); return p; };
   const fountain = (G, x, z, r, m, w, y = 0) => { cyl(G, r, r * 1.02, 0.7, m, x, y, z, 32); cyl(G, r * 0.94, r * 0.94, 0.08, w, x, y + 0.66, z, 32); };
   const basinWater = () => mat(0x4d8a92, { rough: 0.12, metal: 0.2, night: 0.25 });
@@ -114,6 +126,6 @@ const KIT = (() => {
   /* solid with one ring at the foot and one on top, e.g. tapering plinths */
   const frustum = (G, x, z, w0, d0, w1, d1, y0, y1, m, ry = 0) => { const g = new THREE.CylinderGeometry(Math.SQRT1_2, Math.SQRT1_2, 1, 4, 1); g.rotateY(Math.PI / 4); const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const t = p.getY(i) > 0; p.setXYZ(i, p.getX(i) * (t ? w1 : w0), t ? y1 : y0, p.getZ(i) * (t ? d1 : d0)); } g.computeVertexNormals(); const g2 = g.toNonIndexed(); g2.computeVertexNormals(); const o = put(G, g2, m, x, 0, z); o.rotation.y = ry; return o; };
   const obelisk = (G, x, y, z, w, h, m) => { box(G, w * 1.4, h * 0.2, w * 1.4, m, x, y, z); spire(G, x, y + h * 0.2, z, w * 0.6, h * 0.7, m, 4); ball(G, x, y + h * 0.93, z, w * 0.22, m, 1, 6); };
-  return { vault, along, ground, laneDist, frustum, obelisk, TAU, facade, surface, seam, tiled, stone, M, mesh, rect, reg, offset, walls, cap, prism, sweep, cornice, balM, balustrade, hip, gable, lathe, dome, drum, ball, cross, col, cols, line, statue, horse, quadriga, pinn, spire, openWall, steps, text, flag, partOf, fountain, basinWater, css };
+  return { vault, along, ground, laneDist, frustum, obelisk, TAU, facade, surface, seam, tiled, stone, M, mesh, rect, reg, offset, walls, cap, prism, sweep, cornice, balM, balustrade, hip, gable, lathe, dome, drum, ball, cross, col, cols, line, statue, horse, quadriga, pinn, spire, openWall, steps, text, flag, waveFlag, ruFlag, psFlag, partOf, fountain, basinWater, css };
 })();
 const BUILD = {};

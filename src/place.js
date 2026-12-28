@@ -1,4 +1,5 @@
 {
+  DATA.sites.synag = { x: 578.9, u: 1910.6, y: 18.0, b: 0, out: [], parts: [] };
   for (const L of LANDMARKS) {
     const S = DATA.sites[L.key], x = S.x / 100, u = S.u / 100, y = GROUND_Y + S.y / 100 * VE, b = S.b * Math.PI / 180, holder = new THREE.Group();
     holder.position.copy(P(x, u, y)); holder.rotation.y = Math.PI - b; holder.scale.set(0.01, 0.01 * VE, 0.01); landmarkGroup.add(holder); L.x = x; L.u = u;

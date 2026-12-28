@@ -90,3 +90,7 @@ BUILD.pest = (G, S, L) => {
   let sd = 77; const rnd = () => (sd = sd * 16807 % 2147483647) / 2147483647; for (let i = 0; i < 130; i++) { const t = i / 130, y = 7.8 + t * 9.2, r = 1.75 * (1 - t) ** 0.8 + 0.42, a = i * 2.4; K.ball(G, Math.cos(a) * r * 0.8, y, Math.sin(a) * r * 0.8, 0.34 + rnd() * 0.36, st, 0.8, 7); } for (let i = 0; i < 9; i++) { const a = i * 2.2, y = 9.4 + i * 0.78, r = 1.9 - i * 0.13; K.statue(G, Math.cos(a) * r, y, Math.sin(a) * r, 1.7, st, { ry: Math.PI / 2 - a, wings: i % 2 === 0, arm: 0.4 }); K.ball(G, Math.cos(a + 1) * r, y + 0.3, Math.sin(a + 1) * r, 0.22, st); }
   for (let i = 0; i < 34; i++) { const a = i * 2.4, y = 16.8 + i / 34 * 1.9, r = 0.95 - Math.abs(i - 14) * 0.02; K.ball(G, Math.cos(a) * r * 0.8, y, Math.sin(a) * r * 0.8, 0.3, gold, 0.8, 7); } K.statue(G, -0.45, 18.4, 0, 1.9, gold, { arm: 0.3 }); K.statue(G, 0.5, 18.3, 0, 1.8, gold, { staff: true }); for (let i = 0; i < 16; i++) { const a = i / 16 * K.TAU; beam(G, [0, 20.6, 0], [Math.cos(a) * (i % 2 ? 0.9 : 1.3), 20.6 + Math.sin(a) * (i % 2 ? 0.9 : 1.3), 0], 0.045, gold, 4); } K.ball(G, 0, 20.6, 0, 0.35, gold);
 };
+BUILD.synag = (G, S, L) => {
+  const K = KIT;
+  K.waveFlag(G, 6.9, K.ground(L, S, 6.9, 0), 0, 37.5, 14.5, 9.0, K.psFlag(), { ry: Math.PI, phase: 0.4, amp: 0.05 });
+};
