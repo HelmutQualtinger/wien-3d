@@ -1,0 +1,66 @@
+let sfxHook = null;                                                // set below: sfxHook(kind, x, u, y) for one-off sounds
+/* ---------------- Extras: Hochstrahlbrunnen and fireworks (moving points) ---------------- */
+const FX3 = (() => { try {
+  const TAU2 = Math.PI * 2;
+  const grp = new THREE.Group(); content.add(grp);
+  const night = () => Math.min(1, TRAFFIC_GLOW.value);
+  const pip = (p, x, u) => { let c = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++)
+    if ((p[i].y > u) !== (p[j].y > u) && x < (p[j].x - p[i].x) * (u - p[i].y) / (p[j].y - p[i].y) + p[i].x) c = !c; return c; };
+  const glowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, 'rgba(255,255,255,0.95)'); gr.addColorStop(0.4, 'rgba(255,255,255,0.3)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+  const sparkTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d'), gr = g.createRadialGradient(16, 16, 0, 16, 16, 16);      // small hard spark
+    gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.45, 'rgba(255,255,255,1)'); gr.addColorStop(0.62, 'rgba(255,255,255,0.25)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 32, 32);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+  const glow = (color, size) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })); s.scale.setScalar(size); return s; };
+  const out = { jet: null, fire: null };
+
+  /* ---- Hochstrahlbrunnen: a high jet in the middle, a ring of arcs and small jets along the rim; lit in colours at night ---- */
+  { const w = DATA.water.find(w => w.f && Math.hypot(w.o[0] * DM - 6.74, w.o[1] * DM - 4.31) < 0.35), [bx, bu] = [6.74, 4.31], wy = w ? GROUND_Y + w.y / 1000 * VE + 0.006 : terrainY(bx, bu) + 0.01;
+    const jets = [[0, 0, 0.25, 0, 0.006]]; for (let i = 0; i < 12; i++) jets.push([Math.cos(i / 12 * TAU2) * 0.055, Math.sin(i / 12 * TAU2) * 0.055, 0.11, -0.035, 0.003]); for (let i = 0; i < 40; i++) jets.push([Math.cos(i / 40 * TAU2) * 0.165, Math.sin(i / 40 * TAU2) * 0.165, 0.035, -0.09, 0.0015]);
+    const PN = i => i === 0 ? 900 : i < 13 ? 110 : 40, M = jets.reduce((a, _, i) => a + PN(i), 0), pos = new Float32Array(M * 3), sd = Array.from({ length: M }, () => [Math.random(), Math.random() * TAU2, Math.random()]);
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); const mt = new THREE.PointsMaterial({ color: 0xf2f8ff, size: 0.011, transparent: true, opacity: 0.6, depthWrite: false, map: glowTex }), pts = new THREE.Points(geo, mt); pts.frustumCulled = false; grp.add(pts);
+    out.jet = { x: bx, u: bu, y: wy, step(t) { let k = 0; jets.forEach(([x, u, H, r, s], j) => { const c = Math.hypot(x, u) || 1, dx = x / c, du = u / c, h0 = H * (0.94 + 0.06 * Math.sin(t * 1.3 + j)); for (let i = 0; i < PN(j); i++, k++) { const q = sd[k], f = (t * (j ? 0.7 : 0.42) + q[0]) % 1, a = q[1], rr = s * (0.4 + 3.5 * f * q[2]);
+        pos[k * 3] = bx + x + dx * r * f + Math.cos(a) * rr; pos[k * 3 + 1] = wy + 4 * h0 * f * (1 - f); pos[k * 3 + 2] = -(bu + u + du * r * f) + Math.sin(a) * rr; } }); geo.attributes.position.needsUpdate = true; const n = night(); if (n > 0.05) mt.color.setHSL((t * 0.03) % 1, 0.75 * n, 0.72); else mt.color.setHex(0xf2f8ff); } }; }
+  /* ---- fireworks over the Rathausplatz: at night and when you have finished ---- */
+  { { const X = SITE_AT('rath', 0, 150)[0], U = SITE_AT('rath', 0, 150)[1], Y = terrainY(X, U);
+      const SL = 7, PN = 340, M = SL * PN, pos = new Float32Array(M * 3), col = new Float32Array(M * 3);
+      const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+      const pts = new THREE.Points(geo, new THREE.PointsMaterial({ size: 0.026, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, map: sparkTex }));
+      pts.frustumCulled = false; grp.add(pts);
+      const slots = [], PAL = [[1, 0, 0.05], [1, 0.45, 0], [1, 0.85, 0], [0, 1, 0.2], [0, 0.85, 1], [0.1, 0.25, 1], [0.7, 0.05, 1], [1, 0, 0.6]];      // pure, saturated colours
+      const reset = (s, t) => { s.t0 = t + Math.random() * 1.2; s.x = X + (Math.random() - 0.5) * 0.5; s.u = U + (Math.random() - 0.5) * 0.5; s.h = 0.55 + Math.random() * 0.5; s.v = 0.22 + Math.random() * 0.1;
+        s.fl = false; s.bu = false; s.c = PAL[Math.floor(Math.random() * PAL.length)]; s.c2 = PAL[Math.floor(Math.random() * PAL.length)];
+        s.d = []; for (let i = 0; i < PN; i++) { const z = Math.random() * 2 - 1, a = Math.random() * TAU2, r = Math.sqrt(1 - z * z); s.d.push([r * Math.cos(a), z, r * Math.sin(a), 0.6 + 0.4 * Math.random(), Math.random() < 0.5]); } };
+      for (let i = 0; i < SL; i++) { const s = {}; reset(s, 0); s.t0 = Math.random() * 5; slots.push(s); }
+      out.fire = { x: X, u: U, y: Y, step(t) {
+        pts.visible = night() > 0.3 || RIDE.finished; if (!pts.visible) return;
+        const gn = 1.0 + 0.4 * night(), TL = 2.2, TE = 5.0;
+        slots.forEach((s, si) => {
+          let a = t - s.t0; if (a > TL + TE + 0.3) { reset(s, t + 0.8 + Math.random() * 2.0); a = t - s.t0; }
+          if (a >= 0 && !s.fl) { s.fl = true; if (sfxHook) sfxHook('launch', s.x, s.u, Y); }
+          if (a >= TL && !s.bu) { s.bu = true; if (sfxHook) sfxHook('burst', s.x, s.u, Y + s.h); }
+          for (let i = 0; i < PN; i++) {
+            const o = (si * PN + i) * 3, d = s.d[i]; let px, py, pz, f;
+            if (a < 0) { f = 0; px = s.x; py = Y; pz = -s.u; }
+            else if (a < TL) { const e = a / TL; py = Y + s.h * (1 - (1 - e) * (1 - e)); px = s.x; pz = -s.u; f = i === 0 ? 1 : (i < 6 ? 0.5 * (1 - e) * (i / 6) : 0); py -= (i < 6 ? i * 0.01 : 0); }
+            else { const e = a - TL, sp = s.v * d[3], dr = 1 - Math.exp(-e * 0.9);
+              px = s.x + d[0] * sp * dr * 2.1; py = Y + s.h + d[1] * sp * dr * 2.1 - 0.5 * 0.05 * e * e; pz = -s.u + d[2] * sp * dr * 2.1; f = Math.max(0, 1 - e / TE); f *= f; if (d[4]) f *= 0.6 + 0.4 * Math.sin(t * 14 + i * 7) ; }
+            pos[o] = px; pos[o + 1] = py; pos[o + 2] = pz;
+            const c = (i % 3 === 0 ? s.c2 : s.c); col[o] = c[0] * f * gn; col[o + 1] = c[1] * f * gn; col[o + 2] = c[2] * f * gn;
+          }
+        });
+        geo.attributes.position.needsUpdate = true; geo.attributes.color.needsUpdate = true;
+      } };
+    }
+  }
+  return { ...out, step(t) { for (const k of ['jet', 'fire']) if (out[k]) out[k].step(t); } };
+} catch (e) { console.warn('extras failed', e); return { step() {} }; } })();
+let fxOk = true;
+const stepFx = t => { if (fxOk) try { FX3.step(t); SFX.step(t); } catch (e) { fxOk = false; console.warn('extras stopped', e); } };
+for (const [id, label, k, dist] of [['sight_fireworks', 'Fireworks (Rathausplatz, at night)', 'fire', 2.2]]) {
+  if (!FX3[k]) continue;
+  const b = document.createElement('button'); b.id = id; b.textContent = label;
+  b.addEventListener('click', () => { scene.updateMatrixWorld(true); const F = FX3[k]; flyToSight({ pos: content.localToWorld(P(F.x, F.u, F.y + 0.6)), dist }); });
+  document.getElementById('sightList').appendChild(b);
+}

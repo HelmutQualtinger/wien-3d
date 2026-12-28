@@ -1,0 +1,33 @@
+/* ---------------- Trams on the real tracks (red and white, three sections). They have no timetable; during a ride they wait for the riders and are never drawn on them. ---------------- */
+const TRAMS = (() => { try {
+  const tracks = DATA.trams.map(l => { const p = []; for (let i = 0; i < l.length; i += 2) p.push([l[i] * DM, l[i + 1] * DM]); const c = [0]; for (let i = 1; i < p.length; i++) c.push(c[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1])); return { p, c, len: c[c.length - 1] }; }).filter(t => t.len > 0.02);
+  const key = p => Math.round(p[0] * 400) + ',' + Math.round(p[1] * 400), starts = new Map(); tracks.forEach((t, i) => { const k = key(t.p[0]); if (!starts.has(k)) starts.set(k, []); starts.get(k).push(i); });      // tracks are mapped in the direction of travel
+  let seed = 11; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  const paint = (g, hex, glow = 0) => { g = g.index ? g.toNonIndexed() : g; const c = new THREE.Color(hex), n = g.attributes.position.count, a = new Float32Array(n * 3), q = new Float32Array(n).fill(glow); for (let i = 0; i < n; i++) c.toArray(a, i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); g.setAttribute('aGlow', new THREE.BufferAttribute(q, 1)); return g; };
+  const bx = (w, h, d, x, y, z, hex, glow) => paint(new THREE.BoxGeometry(w, h, d).translate(x, y, z), hex, glow), LEN = 8.8;
+  const section = nose => { const q = [bx(LEN, 1.0, 2.36, 0, 0.75, 0, 0xc8102e), bx(LEN, 0.42, 2.38, 0, 1.44, 0, 0xf2efe6), bx(LEN - 0.1, 1.05, 2.3, 0, 2.15, 0, 0x1c242b), bx(LEN, 0.5, 2.38, 0, 2.9, 0, 0xf2efe6), bx(LEN - 0.3, 0.22, 2.0, 0, 3.25, 0, 0xb9bdbf), bx(LEN - 1, 0.3, 2.0, 0, 0.2, 0, 0x202225)];
+    for (let x = -3.4; x <= 3.5; x += 1.36) q.push(bx(0.1, 1.05, 2.37, x, 2.15, 0, 0xf2efe6)); q.push(bx(1.2, 2.1, 2.4, -0.7, 1.55, 0, 0x2a333a), bx(0.06, 2.1, 2.42, -0.7, 1.55, 0, 0xc8102e));
+    if (nose) { q.push(bx(0.5, 2.6, 2.1, LEN / 2 + 0.2, 1.7, 0, 0xc8102e), bx(0.1, 1.2, 1.9, LEN / 2 + 0.44, 2.2, 0, 0x161c22), bx(0.1, 0.3, 1.3, LEN / 2 + 0.45, 3.0, 0, 0xffb347, 0.8)); for (const z of [-0.75, 0.75]) q.push(bx(0.08, 0.2, 0.3, LEN / 2 + 0.47, 1.1, z, 0xfff6d8, 1)); }
+    else q.push(bx(0.1, 0.1, 2.0, 0, 3.9, 0, 0x33373a), bx(1.4, 0.06, 0.06, 0, 3.6, 0.4, 0x33373a));
+    q.push(bx(0.7, 2.7, 2.0, -LEN / 2 - 0.3, 1.75, 0, 0x26292c)); const g = mergeGeometries(q); g.scale(0.01, 0.01, 0.01); return g; };
+  const mt = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4, metalness: 0.1 }); mt.onBeforeCompile = sh => { sh.uniforms.uK = TRAFFIC_GLOW; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aGlow; varying float vG;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvG = aGlow;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vG; uniform float uK;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * vG * uK * 2.4 + diffuseColor.rgb * 0.12 * uK;'); };
+  const NT = 14, SEC = [0, 1, 2], nose = new THREE.InstancedMesh(section(true), mt, NT * 2), mid = new THREE.InstancedMesh(section(false), mt, NT); for (const m of [nose, mid]) { m.castShadow = true; m.frustumCulled = false; trafficGroup.add(m); }
+  const cum = []; let tot = 0; for (const t of tracks) cum.push(tot += t.len);
+  const list = Array.from({ length: NT }, () => { const r = rnd() * tot, i = cum.findIndex(c => c >= r); return { i, s: rnd() * tracks[i].len, v: 0.06 + 0.03 * rnd(), f: 1, stop: 0, trail: [] }; });
+  const at = (t, s) => { let i = 1; while (i < t.c.length - 1 && t.c[i] < s) i++; const f = (s - t.c[i - 1]) / ((t.c[i] - t.c[i - 1]) || 1), a = t.p[i - 1], b = t.p[i]; return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]; };
+  const advance = (T, d) => { let left = d; while (left > 0) { const st = Math.min(0.01, left); left -= st; T.s += st; const t = tracks[T.i]; if (T.s >= t.len) { const nx = starts.get(key(t.p[t.p.length - 1])); T.s = 0; if (nx) T.i = nx[Math.floor(rnd() * nx.length)]; else { T.i = Math.floor(rnd() * tracks.length); T.trail = []; } }
+      T.acc = (T.acc || 0) + st; if (T.acc >= 0.0099) { T.acc = 0; T.trail.unshift(at(tracks[T.i], T.s)); if (T.trail.length > 36) T.trail.pop(); } } };
+  for (const T of list) advance(T, 0.4);
+  const m4 = new THREE.Matrix4(), xA = new THREE.Vector3(), yA = new THREE.Vector3(), zA = new THREE.Vector3(), zero = new THREE.Matrix4().makeScale(0, 0, 0);
+  const near = (p, r) => TRAFFIC_AVOID.on && TRAFFIC_AVOID.xs.some((x, k) => Math.hypot(x - p[0], TRAFFIC_AVOID.us[k] - p[1]) < r);
+  return { list, step(dt) { if (!trafficGroup.visible) return; dt = Math.min(dt, 0.1);
+    list.forEach((T, n) => { let want = 1; const q = T.trail; if (T.stop > 0) { T.stop -= dt; want = 0; } else if (rnd() < dt / 45) T.stop = 8;
+      if (q.length > 4 && near([q[0][0] + (q[0][0] - q[3][0]) * 5, q[0][1] + (q[0][1] - q[3][1]) * 5], 0.28)) want = 0;
+      for (const O of list) if (O !== T && O.trail.length && q.length > 4) { const hx = q[0][0] - q[3][0], hu = q[0][1] - q[3][1], h = Math.hypot(hx, hu) || 1; for (const p of [O.trail[0], O.trail[Math.floor(O.trail.length / 2)], O.trail[O.trail.length - 1]]) { const dx = p[0] - q[0][0], du = p[1] - q[0][1], al = (dx * hx + du * hu) / h; if (al > 0 && al < 0.22 && Math.abs(dx * hu - du * hx) / h < 0.02 && n > list.indexOf(O) * 0) want = Math.min(want, al < 0.1 ? 0 : 0.4); } }
+      T.jam = want < 0.1 && T.stop <= 0 ? (T.jam || 0) + dt : 0; if (T.jam > 25) { T.jam = 0; T.i = Math.floor(rnd() * tracks.length); T.s = 0; T.trail = []; advance(T, 0.4); }
+      T.f += (want - T.f) * (1 - Math.exp(-dt * 1.5)); advance(T, T.v * T.f * dt);
+      SEC.forEach(k => { const c = 5 + k * 10, a = q[Math.min(q.length - 1, c - 4)], b = q[Math.min(q.length - 1, c + 4)], mesh = k === 1 ? mid : nose, slot = k === 1 ? n : n * 2 + (k ? 1 : 0); if (!a || q.length < c + 4 || near([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], 0.075)) { mesh.setMatrixAt(slot, zero); return; }
+        const s = k === 2 ? -1 : 1, ya = roadY(a[0], a[1]), yb = roadY(b[0], b[1]); xA.set((a[0] - b[0]) * s, (ya - yb) * s, -(a[1] - b[1]) * s).normalize(); zA.crossVectors(xA, yA.set(0, 1, 0)).normalize(); yA.crossVectors(zA, xA); m4.makeBasis(xA, yA, zA).setPosition((a[0] + b[0]) / 2, (ya + yb) / 2 + 0.0055, -(a[1] + b[1]) / 2); mesh.setMatrixAt(slot, m4); }); });
+    nose.instanceMatrix.needsUpdate = mid.instanceMatrix.needsUpdate = true; } };
+} catch (e) { console.warn('trams failed', e); return { list: [], step() { } }; } })();

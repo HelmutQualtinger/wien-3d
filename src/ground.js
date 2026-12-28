@@ -1,0 +1,47 @@
+/* ---------------- Ground: terrain grid (10 m) with a painted map of parks, paths, squares and pavements; a coarse skirt and the hills of the Vienna Woods outside ---------------- */
+{
+  const nx = TER.nx, nu = TER.nu, X0 = TER.x0, U0 = TER.u0, WX = (nx - 1) * TER.step, WU = (nu - 1) * TER.step;
+  const CW = 4096, CH = Math.min(renderer.capabilities.maxTextureSize, 5120), cv = document.createElement('canvas'); cv.width = CW; cv.height = CH;
+  { const g = cv.getContext('2d'), X = x => (x - X0) / WX * CW, Y = u => CH - (u - U0) / WU * CH, S = CW / WX;
+    const ring = r => { for (let i = 0; i < r.length; i += 2) g[i ? 'lineTo' : 'moveTo'](X(r[i]), Y(r[i + 1])); g.closePath(); };
+    const area = (rs, col) => { g.beginPath(); rs.forEach(ring); g.fillStyle = col; g.fill('evenodd'); };
+    const line = (p, from, w, col) => { g.beginPath(); for (let i = from; i < p.length; i += 2) g[i > from ? 'lineTo' : 'moveTo'](X(p[i]), Y(p[i + 1])); g.lineWidth = Math.max(1, w * S); g.strokeStyle = col; g.stroke(); };
+    g.lineCap = g.lineJoin = 'round'; g.fillStyle = '#aea89b'; g.fillRect(0, 0, CW, CH);
+    for (const r of DATA.squares) area([r], '#beb6a7');
+    const size = p => { let a = 0; const r = p[1]; for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) a += r[j] * r[i + 1] - r[i] * r[j + 1]; return Math.abs(a); };
+    const L = PARKS.map(p => [size(p), p]).sort((a, b) => b[0] - a[0]);
+    for (const [, p] of L) if (p[0] === 0) area(p.slice(1), '#8fa86c');
+    DATA.streets.forEach((l, i) => line(l, 0, DATA.sw[i] + 50, '#a5a097'));                       // pavements
+    for (const [, p] of L) if (p[0] === 1) area(p.slice(1), '#769f51');
+    for (const p of DATA.paths) if (!p[1]) line(p, 2, Math.max(p[0], 18), '#cdbf9f');
+    for (const p of DATA.paths) if (p[1]) line(p, 2, p[0], '#bfb7a9');
+    g.globalAlpha = 0.10; g.strokeStyle = '#5a5348'; g.lineWidth = 1; g.globalAlpha = 1; }
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+  const pos = new Float32Array(nx * nu * 3), uv = new Float32Array(nx * nu * 2), idx = new Uint32Array((nx - 1) * (nu - 1) * 6);
+  for (let j = 0; j < nu; j++) for (let i = 0; i < nx; i++) { const n = j * nx + i;
+    pos[n * 3] = (X0 + i * TER.step) * DM; pos[n * 3 + 1] = GROUND_Y + TER.z[n] / 1000 * VE; pos[n * 3 + 2] = -(U0 + j * TER.step) * DM; uv[n * 2] = i / (nx - 1); uv[n * 2 + 1] = j / (nu - 1); }
+  const [CUT, DRY] = DATA.cut || [[], []], gone = new Set(CUT);                                       // river channels: these cells are replaced by their dry pieces
+  let q = 0; for (let j = 0; j < nu - 1; j++) for (let i = 0; i < nx - 1; i++) { if (gone.has(j * nx + i)) continue; const a = j * nx + i, b = a + 1, c = a + nx, d = c + 1; idx[q++] = a; idx[q++] = b; idx[q++] = c; idx[q++] = b; idx[q++] = d; idx[q++] = c; }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(new THREE.BufferAttribute(idx, 1)); g.computeVertexNormals();
+  const tm = new THREE.Mesh(g, cityShader(new THREE.MeshStandardMaterial({ map: tex, roughness: 0.95 }), 'ground')); tm.receiveShadow = true; tm.renderOrder = 0.5; content.add(tm); tileMesh(tm, 6);
+  if (DRY.length) { const p = [], t = [], n = [], ix = [], N = g.attributes.normal, V = r => { const o = []; for (let i = 0; i < r.length; i += 2) o.push(new THREE.Vector2(r[i] / 1e4, r[i + 1] / 1e4)); return o; };
+    for (const rs of DRY) { const [o, ...h] = rs.map(V), b = p.length / 3, all = [o, ...h].flat(); for (const f of THREE.ShapeUtils.triangulateShape(o, h)) ix.push(b + f[0], b + f[1], b + f[2]);
+      for (const { x, y: u } of all) { p.push(x, meshY(x, u), -u); t.push((x * 1000 - X0) / WX, (u * 1000 - U0) / WU); const k = Math.max(0, Math.min(nu - 1, Math.round((u * 1000 - U0) / TER.step))) * nx + Math.max(0, Math.min(nx - 1, Math.round((x * 1000 - X0) / TER.step))); if (N.getY(k) > 0.3) n.push(N.getX(k), N.getY(k), N.getZ(k)); else n.push(0, 1, 0); } }
+    const e = new THREE.BufferGeometry(); e.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); e.setAttribute('uv', new THREE.Float32BufferAttribute(t, 2)); e.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); e.setIndex(ix);
+    const m = new THREE.Mesh(e, tm.material); m.receiveShadow = true; m.renderOrder = 0.5; content.add(m); }
+  // outside the grid: a coarse surface that follows the height of the edge
+  const axis = (a, n) => { const e = a + (n - 1) * 0.1, o = []; for (const d of [150, 90, 50, 25, 14, 8, 4, 2]) o.push(a - d); for (let i = 0; i < n - 1; i += 4) o.push(a + i * 0.1); o.push(e); for (const d of [2, 4, 8, 14, 25, 50, 90, 150]) o.push(e + d); return o; };
+  const ax = axis(X0 * DM, nx), au = axis(U0 * DM, nu), sp = [], si = [], inX = v => v >= X0 * DM - 1e-6 && v <= (X0 + WX) * DM + 1e-6, inU = v => v >= U0 * DM - 1e-6 && v <= (U0 + WU) * DM + 1e-6;
+  for (const u of au) for (const x of ax) sp.push(x, terrainY(x, u) - 0.0005, -u);
+  for (let j = 0; j < au.length - 1; j++) for (let i = 0; i < ax.length - 1; i++) { if (inX(ax[i]) && inX(ax[i + 1]) && inU(au[j]) && inU(au[j + 1])) continue; const a = j * ax.length + i, b = a + 1, c = a + ax.length, d = c + 1; si.push(a, b, c, b, d, c); }
+  const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(sp, 3)); sg.setIndex(si); sg.computeVertexNormals();
+  const sm = new THREE.Mesh(sg, cityShader(new THREE.MeshStandardMaterial({ color: 0x9d9d88, roughness: 1 }), 'ground')); sm.receiveShadow = true; content.add(sm);
+  // Wienerwald: hills from the south-west over the west to the north (Kahlenberg, Leopoldsberg)
+  const hp = [], hi = [], A = 120, K = 10; let seed = 5; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647, n1 = Array.from({ length: 24 }, rnd), n2 = Array.from({ length: 50 }, rnd);
+  const nz = (t, a) => { const f = t * a.length, i = Math.floor(f), k = f - i; return a[i % a.length] * (1 - k) + a[(i + 1) % a.length] * k; };
+  for (let k = 0; k < K; k++) for (let i = 0; i <= A; i++) { const t = i / A, an = t * Math.PI * 2, west = Math.max(0, Math.cos(an - Math.PI * 0.86)), r = 62 + k * 9, up = Math.sin(Math.min(1, k / 6) * Math.PI / 2);
+    hp.push(Math.cos(an) * r, FAR_Y - 0.02 + up * (0.12 + west ** 1.5 * (1.1 + 2.0 * nz(t, n1) + 0.8 * nz(t, n2) * (k % 3) / 2)), -(MID_U + Math.sin(an) * r)); }
+  for (let k = 0; k < K - 1; k++) for (let i = 0; i < A; i++) { const a = k * (A + 1) + i, b = a + 1, c = a + A + 1, d = c + 1; hi.push(a, c, b, b, c, d); }
+  const hg = new THREE.BufferGeometry(); hg.setAttribute('position', new THREE.Float32BufferAttribute(hp, 3)); hg.setIndex(hi); hg.computeVertexNormals();
+  content.add(new THREE.Mesh(hg, new THREE.MeshStandardMaterial({ color: 0x5f7a4c, roughness: 1, side: THREE.DoubleSide })));
+}

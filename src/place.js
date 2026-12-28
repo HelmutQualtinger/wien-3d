@@ -1,0 +1,16 @@
+{
+  for (const L of LANDMARKS) {
+    const S = DATA.sites[L.key], x = S.x / 100, u = S.u / 100, y = GROUND_Y + S.y / 100 * VE, b = S.b * Math.PI / 180, holder = new THREE.Group();
+    holder.position.copy(P(x, u, y)); holder.rotation.y = Math.PI - b; holder.scale.set(0.01, 0.01 * VE, 0.01); landmarkGroup.add(holder); L.x = x; L.u = u;
+    const a0 = SITE_ANIM.length;
+    try { if (BUILD[L.key]) BUILD[L.key](holder, S, L); } catch (e) { console.error('sight failed', L.key, e); }
+    holder.updateMatrixWorld(true);
+    try { mergeStatic(holder, SITE_ANIM.slice(a0)); } catch (e) { console.warn('sight not merged', L.key, e); }
+    scene.updateMatrixWorld(true); holder.updateMatrixWorld(true); holder.traverse(o => { if (o.isMesh && o.layers.mask) try { farVersion(o); } catch (e) { console.warn('no far version', L.key, e); } });
+    if (L.solid) { const ring = r => { const o = []; for (let i = 0; i < r.length; i += 2) o.push(...SITE_AT(L.key, r[i], r[i + 1])); return o; };
+      if (L.key !== 'mq') for (const o of S.out) COLL.add(o.map(ring), y + L.solid / 100); for (const p of S.parts) if ((p.h || 0) > 4) COLL.add(p.p.map(ring), y + p.h / 100, p.m > 2 ? y + p.m / 100 : undefined); }
+    const [ax, au] = L.at ? SITE_AT(L.key, ...L.at) : [x, u];
+    SIGHT_TARGETS[L.key] = { pos: content.localToWorld(P(ax, au, y + (L.h || 0.1))), dist: L.dist || 1.5, from: Math.atan2(-Math.cos(b), Math.sin(b)) + (L.turn || 0), el: L.el ?? 0.25 };
+    const btn = document.getElementById('sight_' + L.key); if (btn) btn.disabled = false;
+  }
+}

@@ -1,0 +1,19 @@
+[out:json][timeout:240];
+(
+ way["building"](48.1955,16.3500,48.2210,16.3900);
+ relation["building"](48.1955,16.3500,48.2210,16.3900);
+ way["building:part"](48.1955,16.3500,48.2210,16.3900);
+ relation["building:part"](48.1955,16.3500,48.2210,16.3900);
+ way["highway"](48.1940,16.3480,48.2225,16.3920);
+ way["railway"="tram"](48.1940,16.3480,48.2225,16.3920);
+ way["natural"~"water|wood|tree_row"](48.1940,16.3480,48.2225,16.3920);
+ relation["natural"="water"](48.1940,16.3480,48.2225,16.3920);
+ node["natural"="tree"](48.1955,16.3500,48.2210,16.3900);
+ way["leisure"~"park|garden|playground"](48.1955,16.3500,48.2210,16.3900);
+ relation["leisure"~"park|garden"](48.1955,16.3500,48.2210,16.3900);
+ way["landuse"~"grass|flowerbed"](48.1955,16.3500,48.2210,16.3900);
+ way["amenity"="fountain"](48.1955,16.3500,48.2210,16.3900);
+ nwr["historic"](48.1955,16.3500,48.2210,16.3900);
+ nwr["tourism"~"artwork|attraction"](48.1955,16.3500,48.2210,16.3900);
+);
+out body geom;

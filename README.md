@@ -1,0 +1,50 @@
+# Wien, Innere Stadt: 3D-Modell mit Ergometer-Rennen
+
+Three.js-Modell der Wiener Innenstadt bis zur Zweierlinie, nach Süden erweitert bis zum Belvedere. Aufbau, Bedienung und Rennmodus wie `../vegas.html`.
+
+## Ansichten
+
+| Sehenswürdigkeit | Tag | Nacht |
+|---|---|---|
+| Stephansdom mit Südturm | ![Stephansdom mit Südturm bei Tag](screenshots/stephansdom-tag.jpg) | ![Stephansdom mit Südturm bei Nacht](screenshots/stephansdom-nacht.jpg) |
+| Oberes Belvedere | ![Oberes Belvedere bei Tag](screenshots/oberes-belvedere-tag.jpg) | ![Oberes Belvedere bei Nacht](screenshots/oberes-belvedere-nacht.jpg) |
+| Unteres Belvedere | ![Unteres Belvedere bei Tag](screenshots/unteres-belvedere-tag.jpg) | ![Unteres Belvedere bei Nacht](screenshots/unteres-belvedere-nacht.jpg) |
+
+## Start
+
+```bash
+cd ~/Vegas/WienInnenstadt
+python3 -m http.server 8231 --bind 127.0.0.1
+```
+
+Danach `http://127.0.0.1:8231/wien.html` öffnen. three.js wird von unpkg geladen, eine Internetverbindung ist also nötig.
+
+| Parameter | Wirkung |
+|---|---|
+| `?ride=sim` | Rennen als Simulation, auch wenn ein Ergometer erreichbar ist |
+| `?night=1` | Nachtansicht |
+| `?lang=de` | Sprache (en, de, it, fr, ru) |
+| `?plainhouses` | Häuser ohne Fassaden, nur zum Messen der Bildrate |
+
+## Inhalt
+
+- 5.256 Gebäude aus OpenStreetMap mit prozeduralen Fassaden (Gründerzeit, Jugendstil, modern), dazu Straßen, Straßenbahngleise, Bäume, Wasser und Gelände.
+- 29 eigene Modelle der Sehenswürdigkeiten auf den OSM-Grundrissen.
+- Donaukanal und offener Wienfluss mit Ufermauern, darüber 18 Brücken und Stege aus den OSM-Daten.
+- Rundkurs von 13,75 km auf gelber Spur, 164 bis 194 m Seehöhe, steilste 100 m 5,6 %.
+
+## Rennen
+
+Bereich "Ergometer" öffnen: per Bluetooth verbinden oder ohne Gerät als Simulation starten (Pfeiltasten auf/ab, mit Umschalttaste in 5-km/h-Schritten, Esc beendet).
+Fahrphysik und Widerstandsregel sind unverändert aus `vegas.html` übernommen.
+
+## Neu bauen
+
+```bash
+python3 -I tools/build_data.py data_raw/osm_all.json data_raw/terrain_tiles route_raw.json wien_data.json   # braucht numpy, Pillow, shapely
+python3 tools/build_page.py                                                                               # erzeugt wien.html
+python3 -I tools/check_route.py wien_data.json                                                            # Spur gegen die Daten
+node tools/check_lane.cjs <Pfad zu puppeteer-core> http://127.0.0.1:8231/wien.html                         # Spur gegen die gezeichnete Szene
+```
+
+Quellen und Lizenzen: `ATTRIBUTION.md`.
