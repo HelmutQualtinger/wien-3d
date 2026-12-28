@@ -117,7 +117,7 @@ function houseBuilder() {
       g.setAttribute('color', new THREE.BufferAttribute(Uint8Array.from(col, v => Math.max(0, Math.min(255, v))), 4, true)); g.setAttribute('aW', new THREE.BufferAttribute(new Float32Array(aw), 4)); g.setIndex(new THREE.BufferAttribute(new Uint32Array(idx), 1)); g.computeBoundingSphere();
       const m = new THREE.Mesh(g, BLD_MAT); m.castShadow = m.receiveShadow = true; content.add(m); tileMesh(m, cell, maxDist); return m; } };
 }
-const HOUSE_STATS = {};
+const HOUSE_STATS = {}, FRESCO_WALLS = [];          // street walls near the Naschmarkt, for src/frescoes.js
 {
   const PLAIN = new URLSearchParams(location.search).has('plainhouses');       // ?plainhouses: bare walls and flat roofs, only to measure what the facades cost
   const C = h => new THREE.Color(h), WALLS = [0xe3cf9c, 0xe9dfc6, 0xd9d6cc, 0xe8c878, 0xd8c3a0, 0xe5d9bd, 0xcfcabb, 0xdfb98a, 0xe9e3d3, 0xd5cfa8, 0xd9b9a0, 0xc9d0c0].map(C), JUG = [0xf1ede2, 0xe9efe4, 0xf2e8d2, 0xe4e9ea, 0xefe2d6].map(C), MOD = [0xc9cbc8, 0xb9bdbe, 0xd8d5cd, 0xa9a59b].map(C);
@@ -142,6 +142,7 @@ const HOUSE_STATS = {};
       for (let i = 0; i < n; i++) { const c = w[i] || '0'; if (c === '1') continue; const e = (i + 1) % n, ax = r[i * 2], au = r[i * 2 + 1], bx = r[e * 2], bu = r[e * 2 + 1], len = Math.hypot(bx - ax, bu - au) * 100; if (len < 0.05) continue;
         const nb = Math.max(1, Math.round(len / BAY)), blank = sty < 0 || c === '2' || len < 1.5 || PLAIN, s = blank ? code(L.blank) : code(40 + (c === '3' && sty < 6 ? 8 : sty), nf);
         H.face([[ax, au, y0], [bx, bu, y0], [bx, bu, top], [ax, au, top]], blank ? one(len / 3, wh / 3) : one(nb, nf), c === '2' ? fire : wall, s, j);
+        if (real && k === 0 && c === '0' && !blank && sty !== 5 && len > 3 && ax > -6 && ax < 0 && au > 2 && au < 7) FRESCO_WALLS.push({ ax, au, bx, bu, y0, top, nb, nf });
         if (!orn || c !== '0' || len < 1.2) continue;
         // main cornice: underside, face, top
         const tx = (bx - ax) / len * 100, tu = (bu - au) / len * 100, nx = tu, nu = -tx, big = wh > 13 ? 1 : 0.6, p = 0.0075 * big, ch = 0.011 * big, g = q => { const v = (q + n) % n; return (w[v] || '0') === '0'; };
