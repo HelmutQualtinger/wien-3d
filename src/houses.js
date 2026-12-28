@@ -176,7 +176,8 @@ const HOUSE_STATS = {};
       else lift(1, 0, top, top + rh);
     } else H.flat(rings, top, st === 0 ? wall : tmp.copy(METAL[2]).lerp(WHITE, 0.25).clone(), code(L.gravel), j);
   }
-  for (const b of DATA.b) house(b, true);
+  const SKIP_B = new Set([4887, 4889, 4893, 4894, 4895, 4906, 5035, 5036, 5037, 5038, 5088, 5091]);       // replaced by custom Hofburg wings in sights_hofburg.js
+  for (let i = 0; i < DATA.b.length; i++) if (!SKIP_B.has(i)) house(DATA.b[i], true);
   HOUSE_STATS.real = DATA.b.length;
   // beyond the edge of the data: schematic blocks (invented, only as a background)
   { let seed = 31; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647, rects = [[-10100, 1100, 16400, 28200], [5200, -6000, 13000, 2000]], wet = DATA.water.map(w => w.o), inside = (r, x, u) => { let c = false; for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) if ((r[i + 1] > u) !== (r[j + 1] > u) && x < (r[j] - r[i]) * (u - r[i + 1]) / (r[j + 1] - r[i + 1]) + r[i]) c = !c; return c; };

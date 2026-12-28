@@ -31,6 +31,8 @@ const LANDMARKS = [
   { key: 'tor', name: 'Äußeres Burgtor', dist: 0.5, h: 0.07, turn: 0.12, el: 0.1, solid: 0 },
   { key: 'schweiz', name: 'Hofburg: Schweizertrakt', dist: 1.0, h: 0.12, turn: 0.2, el: 0.5, solid: 0 },
   { key: 'amal', name: 'Hofburg: Amalienburg', dist: 1.0, h: 0.14, turn: 0.3, el: 0.4, solid: 26 },
+  { key: 'leop', name: 'Hofburg: Leopoldinischer Trakt', dist: 1.5, h: 0.14, turn: 0.35, el: 0.22, solid: 25 },
+  { key: 'fest', name: 'Hofburg: Festsaaltrakt', dist: 1.5, h: 0.14, turn: -0.3, el: 0.25, solid: 26 },
   { key: 'synag', name: 'Synagoge (Stadttempel)', dist: 0.46, h: 0.32, turn: 0.35, el: 0.82, solid: 0 }];
 /* metres in the frame of a sight -> x, u in units */
 const SITE_AT = (key, lx, lz) => { const s = DATA.sites[key], b = s.b * Math.PI / 180, c = Math.cos(b), n = Math.sin(b); return [(s.x - lx * c + lz * n) / 100, (s.u + lx * n + lz * c) / 100]; };

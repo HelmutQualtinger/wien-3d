@@ -1,5 +1,8 @@
 {
+  const dmToSite = (idx, cx, cu, bdeg) => { const br = bdeg * Math.PI / 180, c = Math.cos(br), n = Math.sin(br), o = DATA.b[idx][0][0], out = []; for (let i = 0; i < o.length; i += 2) { const dx = o[i] / 10 - cx, du = o[i + 1] / 10 - cu; out.push(-dx * c + du * n, dx * n + du * c); } return out; };
   DATA.sites.synag = { x: 578.9, u: 1910.6, y: 18.0, b: 0, out: [], parts: [] };
+  DATA.sites.leop = { x: -193.8, u: 1449.9, y: 25.4, b: 228, out: [[dmToSite(5091, -193.8, 1449.9, 228)]], parts: [], gate: dmToSite(4895, -193.8, 1449.9, 228) };
+  DATA.sites.fest = { x: -125.0, u: 1327.0, y: 25.4, b: 228, out: [[dmToSite(4887, -125.0, 1327.0, 228)]], parts: [] };
   for (const L of LANDMARKS) {
     const S = DATA.sites[L.key], x = S.x / 100, u = S.u / 100, y = GROUND_Y + S.y / 100 * VE, b = S.b * Math.PI / 180, holder = new THREE.Group();
     holder.position.copy(P(x, u, y)); holder.rotation.y = Math.PI - b; holder.scale.set(0.01, 0.01 * VE, 0.01); landmarkGroup.add(holder); L.x = x; L.u = u;

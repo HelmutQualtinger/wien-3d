@@ -73,3 +73,42 @@ BUILD.tor = (G, S) => {
   /* inscriptions: Ringstrasse side and Heldenplatz side */
   K.text(G, 'FRANCISCUS I. IMPERATOR AUSTRIAE MDCCCXXIV', 17, 0.85, 0, 13.35, 9.3, '#94701c'); K.text(G, 'LAURUM. MILITIBUS. LAURO. DIGNIS. MDCCCCXVI.', 19, 0.8, 0, 9.55, 9.3, '#94701c'); K.text(G, 'IUSTITIA REGNORUM FUNDAMENTUM', 17, 1, 0, 13.35, -9.3, '#94701c', Math.PI); K.flag(G, 0, 14.6, 0, 6);
 };
+BUILD.leop = (G, S) => {
+  /* Leopoldinischer Trakt (1660, Filiberto Lucchese): long early-Baroque wing facing Heldenplatz (seat of the Federal President) */
+  const K = KIT, c = 0xe3d7ba, st = K.stone(c), bal = K.balM(c), cu = K.seam(0x76877f), gold = K.M.gold(), O = S.out[0][0];
+  const wall = K.facade({ B: 4.8, H: 25, base: c, night: 0.36 }, p => {
+    p.rustic(0, 5.8, 0.72); p.win(2.4, 1.0, 1.6, 3.2, { arch: 0.4, key: 1 }); p.band(5.8, 0.65, 1.1);
+    p.pil(0, 6.4, 22.8, 0.52, 1.06); p.pil(4.8, 6.4, 22.8, 0.52, 1.06);
+    p.win(2.4, 7.2, 1.7, 4.0, { ped: 'tri', key: 1 }); p.band(12.6, 0.45, 1.09);
+    p.win(2.4, 13.6, 1.6, 3.4, { ped: 'seg' }); p.band(18.2, 0.35, 1.08);
+    p.win(2.4, 19.2, 1.4, 2.3, { frame: 0.22 }); p.band(22.6, 0.45, 1.1);
+    p.dentil(23.4, 0.45); p.band(24.0, 1.0, 1.13);
+  });
+  K.prism(G, O, 0, 25, wall, st); K.cornice(G, O, 25.2, st, 1.0, 1.1); K.hip(G, K.offset(O, -0.8), 25.2, 7.6, 5.8, cu);
+  /* central bay facing Heldenplatz: portal, balcony, pilasters, pediment and Austrian flags */
+  const cx = 11.2, cz = 15.8;
+  box(G, 18.0, 25.2, 2.2, K.facade({ B: 6, H: 25, base: c, night: 0.4 }, p => { p.rustic(0, 6, 0.72); p.pil(0.4, 6.5, 22.8, 0.85, 1.08); p.pil(5.6, 6.5, 22.8, 0.85, 1.08); p.win(3, 7.4, 2.0, 4.4, { arch: 0.45, key: 1 }); p.win(3, 13.8, 1.8, 3.6, { ped: 'tri' }); p.win(3, 19.2, 1.5, 2.3, { frame: 0.22 }); p.band(23.8, 1.2, 1.14); }), cx, 0, cz - 0.1);
+  K.openWall(G, cx, 0, cz + 1.35, 7.2, 5.8, 1.1, [{ x: 0, y: 0.02, w: 4.0, h: 4.9, a: 0.45 }], K.stone(0xd8ccb0));
+  box(G, 4.0, 4.9, 0.15, K.stone(0x3a2a1c), cx, 0.02, cz + 0.65);
+  box(G, 9.6, 0.65, 2.4, st, cx, 5.8, cz + 1.55); K.balustrade(G, K.rect(cx - 4.8, cx + 4.8, cz + 0.4, cz + 2.7), 6.45, bal, 0);
+  K.cornice(G, K.rect(cx - 9.0, cx + 9.0, cz - 1.2, cz + 1.2), 25.2, st, 1.0, 1.0); K.balustrade(G, K.rect(cx - 9.0, cx + 9.0, cz - 1.2, cz + 1.2), 25.2, bal, 0);
+  K.gable(G, cx - 6.8, cx + 6.8, cz - 0.4, cz + 1.0, 26.2, 3.2, st, st); K.ball(G, cx, 27.6, cz + 0.9, 0.9, gold, 1.15).scale.z = 0.35;
+  for (const k of [-1, 1]) K.flag(G, cx + k * 7.2, 25.3, cz + 0.2, 8.5, [0xc8102e, 0xffffff, 0xc8102e]);
+  /* dormers along the Heldenplatz roof slope and chimneys along the ridge */
+  for (let x = -38; x <= 62; x += 9.5) if (Math.abs(x - cx) > 10) { box(G, 1.8, 2.1, 2.2, st, x, 25.8, 12.6); K.gable(G, x - 1.0, x + 1.0, 11.4, 13.8, 27.9, 0.9, cu, st); box(G, 1.0, 1.2, 0.08, K.M.glass(), x, 26.2, 13.72); }
+  for (let x = -32; x <= 56; x += 22) box(G, 1.4, 2.8, 1.0, K.stone(0xb8a898), x, 29.8, 5.4);
+  /* connecting wing over the In der Burg -> Heldenplatz passage (open 0 .. 6.2 m for the race lane) */
+  if (S.gate) { K.prism(G, S.gate, 6.2, 25, wall, st); K.cap(G, [S.gate], 6.2, K.stone(0xcfc4aa)); K.cornice(G, S.gate, 25.2, st, 0.9, 1.0); K.hip(G, K.offset(S.gate, -0.8), 25.2, 5.2, 5.4, cu); }
+};
+BUILD.fest = (G, S) => {
+  /* Festsaaltrakt (1913): connects Neue Burg and the Innerer Burghof wing along Heldenplatz */
+  const K = KIT, c = 0xe6dfcd, st = K.stone(c), bal = K.balM(c), cu = K.seam(0x86ab98), O = S.out[0][0];
+  const wall = K.facade({ B: 5.2, H: 26.4, base: c, night: 0.36 }, p => {
+    p.rustic(0, 11.2, 0.75); p.win(2.6, 1.0, 2.1, 4.6, { arch: 0.45, key: 1 }); p.band(6.6, 0.4); p.win(2.6, 7.6, 1.6, 2.6, { lintel: 1 }); p.band(11.2, 0.8, 1.12);
+    p.half(0.4, 12.6, 23.0, 0.75); p.half(4.8, 12.6, 23.0, 0.75); p.win(2.6, 13.4, 2.1, 5.4, { arch: 0.45, ped: 'seg', key: 1 }); p.win(2.6, 20.2, 1.5, 1.9, { frame: 0.2 });
+    p.band(23.0, 0.8, 1.1); p.frieze(24.0, 1.0, 0.9); p.dentil(25.1, 0.45); p.band(25.4, 1.0, 1.13);
+  });
+  K.prism(G, O, 0, 26.4, wall, st); K.cornice(G, O, 26.6, st, 1.1, 1.2); K.balustrade(G, O, 26.6, bal, -0.15);
+  K.hip(G, K.offset(O, -1.0), 26.6, 7.2, 4.4, cu);
+  K.along(O, 10, (x, z) => K.statue(G, x, 27.8, z, 2.4, st, { lo: true }), { skip: (x, z) => z < -4 });
+};
