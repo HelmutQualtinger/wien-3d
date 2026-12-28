@@ -2601,7 +2601,7 @@ const STATIONS = { oe1: 'https://orf-live.ors-shoutcast.at/oe1-q2a', wien: 'http
     $('rhOrder').innerHTML = [0, 1].map(k => `<tr>${cell(k)}<td class="sp"></td>${cell(k + 2)}<td class="sp"></td>${cell(k + 4)}</tr>`).join('');      // three columns side by side: places 1-2, 3-4 and 5
   }
   if (new URLSearchParams(location.search).has('ride')) setTimeout(start, 1500);
-  return { get on() { return R.on; }, get music() { return !player.paused && player.readyState > 2; }, get finished() { return R.on && R.finished; }, step: stepRide, stop, start, LEN, lead: () => ({ you: riders[0].s, first: Math.max(...riders.map(r => r.s)) }), board: () => riders.slice().sort((a, b) => b.s - a.s).map(r => ({ name: tr(r.name), col: r.col, you: r === riders[0], gap: (r.s - riders[0].s) / Math.max(riders[0].v, 1) })), route: { RX, RU, RY, GR } };
+  return { get on() { return R.on; }, radioLevel(v) { const k = Math.max(0, Math.min(1, v)); if (Math.abs(player.volume - k) > 0.005) player.volume = k; }, get music() { return !player.paused && player.readyState > 2; }, get finished() { return R.on && R.finished; }, step: stepRide, stop, start, LEN, lead: () => ({ you: riders[0].s, first: Math.max(...riders.map(r => r.s)) }), board: () => riders.slice().sort((a, b) => b.s - a.s).map(r => ({ name: tr(r.name), col: r.col, you: r === riders[0], gap: (r.s - riders[0].s) / Math.max(riders[0].v, 1) })), route: { RX, RU, RY, GR } };
 })();
 
 /*@@FX@@*/
@@ -2609,6 +2609,8 @@ const STATIONS = { oe1: 'https://orf-live.ors-shoutcast.at/oe1-q2a', wien: 'http
 /* ---------------- Sound effects (Web Audio, synthesised; starts after the first click or key press) ---------------- */
 const SFX = (() => {
   let ctx = null, master = null, noiseBuf = null; const loops = {};
+  let loudUntil = 0, hoofUntil = 0, level = 1;                    // the radio is never stopped for an effect, only turned down while one is heard: a little for the hooves (they hardly pause), more for the loud ones
+  const duck = sec => { loudUntil = Math.max(loudUntil, ctx.currentTime + sec); };
   const on = () => { const c = document.getElementById('optSound'); return !c || c.checked; };
   const wp = {};                                                  // world positions of the sound sources
   const init = () => {
@@ -2645,6 +2647,7 @@ const SFX = (() => {
   const fire = (kind, x, u, y) => {                               // one-off sounds of the fireworks
     if (!ctx || !on()) return; scene.updateMatrixWorld(true);
     const p = content.localToWorld(P(x, u, y)), v = (inView(p) || (FX3.fire && inView(wp.fire || (wp.fire = content.localToWorld(P(FX3.fire.x, FX3.fire.u, FX3.fire.y + 0.8)))))) ? vol(p, 14) : 0, t0 = ctx.currentTime; if (v < 0.01) return;
+    if (v > 0.08) duck(kind === 'launch' ? 2.4 : 3.5);
     if (kind === 'launch') {                                       // whistle rising for the 2.2 s of the climb
       const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(500, t0); o.frequency.exponentialRampToValueAtTime(2200, t0 + 2.1);
       g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.05 * v, t0 + 0.2); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 2.2); o.connect(g); g.connect(master); o.start(t0); o.stop(t0 + 2.3);
@@ -2661,6 +2664,7 @@ const SFX = (() => {
   let clickBuf = null;                                            // white noise for the click of a shoe on the paving
   const clop = (p, pitch = 1, delay = 0) => {                     // one hoofbeat of an iron shoe on cobbles: a muffled clack with a faint ring over a soft thud, fading with the distance of the camera
     if (!ctx || ctx.state !== 'running' || !on()) return; const v = vol(p, 0.7); if (v < 0.02) return;
+    if (v > 0.1) hoofUntil = Math.max(hoofUntil, ctx.currentTime + delay + 0.9);
     if (!clickBuf) { clickBuf = ctx.createBuffer(1, ctx.sampleRate / 4, ctx.sampleRate); const d = clickBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
     const t0 = ctx.currentTime + delay, q = pitch * (0.92 + Math.random() * 0.16), a = v * (0.8 + Math.random() * 0.4);
     const n = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); n.buffer = clickBuf; f.type = 'bandpass'; f.frequency.value = 1300 * q; f.Q.value = 2.5;     // the sharp crack on the stone
@@ -2679,6 +2683,8 @@ const SFX = (() => {
     const vl = ok && (inView(wp.laser) || (wp.laserPts || []).some(inView)) ? vol(wp.laser, k_range.laser) : 0, RL = FX3.rocket ? FX3.rocket.L || 0 : 0, vr0 = ok && inView(wp.rocket) ? vol(wp.rocket, k_range.rocket) : 0, vr = ok && RL > 0 ? Math.max(vr0, vol(wp.rocket, 40)) : vr0, tt = ctx.currentTime;
     loops.laser.gain.setTargetAtTime(0.1 * vl, tt, 0.2); loops.rocket.gain.setTargetAtTime(0.5 * vr * (1 + 7 * RL), tt, 0.3); loops.rocketF.frequency.setTargetAtTime(160 + 1400 * RL, tt, 0.3);       // launch: the rumble swells to a roar
     const vj = ok && inView(wp.jet) ? vol(wp.jet, k_range.jet) : 0; loops.jet.gain.setTargetAtTime(0.3 * vj, tt, 0.3);
+    if (Math.max(vl, vr, vj) > 0.08) duck(0.6);
+    { const want = !ok || ctx.state !== 'running' ? 1 : tt < loudUntil ? 0.4 : tt < hoofUntil ? 0.75 : 1; level += (want - level) * (want < level ? 0.15 : 0.03); RIDE.radioLevel(level); }      // down fast, back up slowly
     if (vj > 0.02 && t > tSplash) { tSplash = t + 0.08 + Math.random() * 0.3; noise(tt, 0.25 + Math.random() * 0.3, 2500 + Math.random() * 2500, 0.35 * vj, 'bandpass'); }      // splashes
     if (ok && vl > 0.02 && t > tBlip) { tBlip = t + 0.25 + Math.random() * 0.6;                                                  // laser blips
       const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'square'; o.frequency.setValueAtTime(1800 + Math.random() * 1500, tt); o.frequency.exponentialRampToValueAtTime(300, tt + 0.18);

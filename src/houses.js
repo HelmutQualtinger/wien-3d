@@ -177,7 +177,7 @@ const HOUSE_STATS = {}, FRESCO_WALLS = [];          // street walls near the Nas
       else lift(1, 0, top, top + rh);
     } else H.flat(rings, top, st === 0 ? wall : tmp.copy(METAL[2]).lerp(WHITE, 0.25).clone(), code(L.gravel), j);
   }
-  const SKIP_B = new Set([4884, 4886, 4890, 4891, 4892, 4903, 5020, 5021, 5022, 5023, 5066, 5069, 2391]);       // replaced by custom Hofburg wings in sights_hofburg.js; 2391: platform roof of the Jonas-Reindl (reindl.js)
+  const SKIP_B = new Set([4884, 4886, 4890, 4891, 4892, 4903, 5020, 5021, 5022, 5023, 5066, 5069, 2391, 4861, 5067, 5068, 5220]);       // replaced by custom Hofburg wings in sights_hofburg.js; 2391: platform roof of the Jonas-Reindl (reindl.js); 4861: Palmenhaus (sights_burggarten.js); 5067, 5068, 5220: Corps de Logis (sights_hofburg.js)
   { const b = DATA.b[787] = DATA.b[787].slice(), w = b[7][0]; b[1] = 200; b[7] = [w.slice(0, 2) + '1' + w.slice(3)]; }      // Stadttempel: the street wing (front and roof) is modelled in BUILD.synag
   for (let i = 0; i < DATA.b.length; i++) if (!SKIP_B.has(i)) house(DATA.b[i], true);
   HOUSE_STATS.real = DATA.b.length;

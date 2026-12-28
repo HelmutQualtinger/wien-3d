@@ -137,3 +137,37 @@ BUILD.fest = (G, S) => {
   K.hip(G, K.offset(O, -1.0), 26.6, 7.2, 4.4, cu);
   K.along(O, 10, (x, z) => K.statue(G, x, 27.8, z, 2.4, st, { lo: true }), { skip: (x, z) => z < -4 });
 };
+/* Corps de Logis, the wing of the Neue Burg towards the Ring (today the Weltmuseum; the collections of the Neue Burg, with the old musical instruments, belong to the same house), in the order of the
+ * Neue Burg: rusticated ground floor with arched windows, giant columns before the upper floors, attic balustrade with figures, copper roofs round the courtyards. Outline from OpenStreetMap. */
+BUILD.corps = (G, S) => {
+  const K = KIT, c = 0xe6dfcd, st = K.stone(c, 0.35), shade = K.stone(0xd3cab5, 0.25), bal = K.balM(c), cu = K.seam(0x86ab98), gold = K.M.gold(), rings = S.out[0], O = rings[0];
+  const wall = K.facade({ B: 5, H: 30, base: c }, p => { p.rustic(0, 12.4, 0.75); p.win(2.5, 1, 2.2, 4.8, { arch: 0.5, key: 1 }); p.band(7.2, 0.4); p.win(2.5, 8.2, 1.6, 2.6, { lintel: 1 }); p.band(12.4, 0.8, 1.12); p.pil(0.15, 13.2, 25.4, 0.5); p.pil(4.85, 13.2, 25.4, 0.5); p.win(2.5, 14.6, 2.2, 5.6, { ped: 'tri' }); p.win(2.5, 22, 1.5, 2.3, { frame: 0.2 }); p.band(25.4, 0.8, 1.1); p.frieze(26.6, 1.3, 1); p.dentil(28.2, 0.5); p.band(28.8, 1.2, 1.13); });
+  rings.forEach(r => K.walls(G, r, -5, 0, st)); rings.forEach(r => K.walls(G, r, 0, 30, wall));
+  K.cornice(G, [O], 13, st, 0.7, 0.8); K.cornice(G, [O], 30.2, st, 1.3, 1.4); K.balustrade(G, [O], 30.2, bal);
+  const inner = K.hip(G, rings.map(r => K.offset(r, -1.6)), 30.2, 4.2, 3.4, cu, null); K.cap(G, inner, 33.6, cu);
+  /* every bay: a column on its bracket before the upper floors, a figure or a vase on the balustrade */
+  let k = 0; K.along(O, 5, (x, z, ry) => { const nx = Math.sin(ry), nz = Math.cos(ry), g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry; G.add(g);
+    box(g, 1.5, 0.5, 1.0, st, 2.5, 13, 0.5); K.col(g, 2.5, 13.5, 0.62, 11.7, 0.46, st, 14); box(g, 1.3, 0.9, 1.0, st, 2.5, 25.2, 0.5);
+    box(g, 3.2, 0.22, 0.5, st, 0, 20.9, 0.25); box(g, 0.45, 0.7, 0.4, shade, 0, 6, 0.2);
+    if (k++ % 2) K.statue(g, 0, 31.4, -0.1, 2.7, st, { lo: true }); else K.lathe(g, [[0.25, 0], [0.15, 0.3], [0.55, 0.9], [0.6, 1.3], [0.3, 1.5], [0.45, 1.75], [0.05, 1.95]], st, 0, 31.4, -0.1, 12);
+    return nx + nz; });
+  /* the middle of a face: projecting pavilion with three portals, six columns, attic and pediment with figures */
+  const risalit = (ax, az, bx, bz, w) => { const dx = bx - ax, dz = bz - az, len = Math.hypot(dx, dz); let ry = Math.atan2(-dz, dx); const g = new THREE.Group(); g.position.set((ax + bx) / 2, 0, (az + bz) / 2);
+    if (Math.sin(ry) * (ax + bx) + Math.cos(ry) * (az + bz) < 0) ry += Math.PI;      // outward, away from the middle of the house
+    g.rotation.y = ry; G.add(g); w = Math.min(w, len - 2);
+    const base = K.facade({ B: w / 3, H: 13, base: c }, p => { p.rustic(0, 12, 0.75); p.win(w / 6, 0.1, 3.4, 8.6, { arch: 0.5, key: 1, frame: 0.5, glass: '#2a2622', wood: '#5d4630', sill: 0 }); p.band(12, 1, 1.14); });
+    const front = K.facade({ B: w / 5, H: 17, base: c }, p => { p.win(w / 10, 1.4, 2.6, 7.2, { arch: 0.5, key: 1, frame: 0.35 }); p.win(w / 10, 10.2, 1.7, 2.4, { frame: 0.2 }); p.band(13.2, 0.8, 1.1); p.frieze(14.4, 1.2, 1); p.band(15.8, 1.2, 1.13); });
+    K.walls(g, K.rect(-w / 2, w / 2, -0.5, 2), -5, 0, st); K.walls(g, K.rect(-w / 2, w / 2, -0.5, 2), 0, 13, base); K.walls(g, K.rect(-w / 2, w / 2, -0.5, 1), 13, 30, front);
+    slab(g, -w / 2 - 0.4, w / 2 + 0.4, -0.5, 2.5, 12.8, 13.4, st); K.balustrade(g, [K.rect(-w / 2, w / 2, 0.8, 2.3)], 13.4, bal);
+    for (const t of [-0.45, -0.3, -0.11, 0.11, 0.3, 0.45]) { box(g, 1.5, 1.3, 1.3, st, t * w, 13.4, 1.7); K.col(g, t * w, 14.7, 1.7, 12.2, 0.6, st, 16); }
+    slab(g, -w / 2 - 0.5, w / 2 + 0.5, -0.5, 2.6, 26.9, 28.6, st); K.cornice(g, [K.rect(-w / 2 - 0.5, w / 2 + 0.5, -0.5, 2.6)], 29.2, st, 0.8, 0.9);
+    slab(g, -w / 2, w / 2, -1.5, 1.6, 29.2, 33.4, st); K.cornice(g, [K.rect(-w / 2, w / 2, -1.5, 1.6)], 33.6, st, 0.6, 0.7);
+    for (let i = -2; i <= 2; i++) box(g, w / 7, 2.2, 0.2, shade, i * w / 5.6, 30.2, 1.66);
+    for (const t of [-0.45, -0.22, 0.22, 0.45]) FIG.person(g, t * w, 33.6, 1.0, 2.1, st, { robe: 1, hat: 'hood', lo: 1 });
+    K.gable(g, -w * 0.2, w * 0.2, -2, 1.8, 33.6, 3.2, cu, st); FIG.person(g, 0, 36.8, 0.8, 1.9, gold, { robe: 1, hat: 'crown', R: [[-0.3, 1.45, 0.1], [-0.25, 1.85, 0.15]] });
+    for (const s of [-1, 1]) { beam(g, [s * (w * 0.2 + 0.1), 33.7, 1.85], [0, 36.9, 1.85], 0.18, st, 6); K.ball(g, s * w * 0.48, 34.6, 1.0, 0.7, st, 1.3, 10); } };
+  /* the two long outer faces carry one each: towards the Heldenplatz and towards the Ring */
+  const n = O.length / 2, edges = []; for (let i = 0; i < n; i++) { const e = (i + 1) % n, ax = O[i * 2], az = O[i * 2 + 1], bx = O[e * 2], bz = O[e * 2 + 1]; edges.push({ ax, az, bx, bz, L: Math.hypot(bx - ax, bz - az), x: (ax + bx) / 2, z: (az + bz) / 2 }); }
+  const pick = f => edges.filter(q => q.L > 14).sort((a, b) => f(b) - f(a))[0], faces = new Set([pick(q => q.z), pick(q => -q.z), pick(q => q.x), pick(q => -q.x)]);
+  for (const q of faces) if (q) risalit(q.ax, q.az, q.bx, q.bz, 22);
+};

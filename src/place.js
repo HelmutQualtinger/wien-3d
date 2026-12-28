@@ -1,6 +1,9 @@
 {
-  const dmToSite = (idx, cx, cu, bdeg) => { const br = bdeg * Math.PI / 180, c = Math.cos(br), n = Math.sin(br), o = DATA.b[idx][0][0], out = []; for (let i = 0; i < o.length; i += 2) { const dx = o[i] / 10 - cx, du = o[i + 1] / 10 - cu; out.push(-dx * c + du * n, dx * n + du * c); } return out; };
+  const dmToSite = (idx, cx, cu, bdeg, ring = 0) => { const br = bdeg * Math.PI / 180, c = Math.cos(br), n = Math.sin(br), o = DATA.b[idx][0][ring], out = []; for (let i = 0; i < o.length; i += 2) { const dx = o[i] / 10 - cx, du = o[i + 1] / 10 - cu; out.push(-dx * c + du * n, dx * n + du * c); } return out; };
   DATA.sites.reindl = { x: REINDL.x, u: REINDL.u, y: 19.2, b: 146, out: [], parts: [] };
+  DATA.sites.palmen = { x: -3, u: 1157, y: 28.6, b: 232, out: [], parts: [] };
+  DATA.sites.mozart = { x: -166.1, u: 1065.2, y: 27.7, b: 214, out: [], parts: [] };
+  DATA.sites.corps = { x: -245, u: 1157, y: 26.9, b: 318, out: [DATA.b[5220][0].map((_, k) => dmToSite(5220, -245, 1157, 318, k))], parts: [] };
   DATA.sites.synag = { x: 578.9, u: 1910.6, y: 18.0, b: 0, out: [], parts: [] };
   DATA.sites.leop = { x: -193.8, u: 1449.9, y: 25.4, b: 228, out: [[dmToSite(5069, -193.8, 1449.9, 228)]], parts: [], gate: dmToSite(4892, -193.8, 1449.9, 228) };
   DATA.sites.fest = { x: -125.0, u: 1327.0, y: 25.4, b: 228, out: [[dmToSite(4884, -125.0, 1327.0, 228)]], parts: [] };
