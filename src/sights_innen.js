@@ -201,8 +201,19 @@ BUILD.nikolai = G => {
 const fpoeTex = () => labelTex(1024, 672, (g, W, H) => { g.fillStyle = '#0056a2'; g.fillRect(0, 0, W, H); g.fillStyle = '#ffffff'; g.font = '700 310px Arial, Helvetica, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('FPÖ', W / 2, H * 0.45);
   ['#d52b1e', '#ffffff', '#d52b1e'].forEach((c, i) => { g.fillStyle = c; g.fillRect(W * 0.14, H * 0.74 + i * 30, W * 0.72, 30); }); });
 /* on the roofs of the Rathaus (beside the main tower), the Parliament and the nave of St. Stephen's: [mast x, foot y, z, turn] in the frame of the sight */
-for (const [key, x, y, z, ry] of [['rath', -31, 41, 50, 0], ['parl', -12, 23, 20, 0], ['steph', 0, 59, 28, Math.PI / 2]]) { const build = BUILD[key];
+for (const [key, x, y, z, ry] of [['parl', -12, 23, 20, 0], ['steph', 0, 59, 28, Math.PI / 2]]) { const build = BUILD[key];
   BUILD[key] = (G, S, L) => { build(G, S, L); KIT.waveFlag(G, x, y, z, 30, 24, 15.6, fpoeTex(), { ry, phase: x * 0.1, both: true }); }; }
+
+/* on the Rathaus instead: one flag that turns all the time from the Ukrainian into the Russian one and back. Three bands whose heights and colours change: the white
+ * one grows out of nothing at the top, blue stays blue (a shade darker), yellow turns red */
+{ const build = BUILD.rath;
+  BUILD.rath = (G, S, L) => { build(G, S, L);
+    const c = document.createElement('canvas'); c.width = 256; c.height = 168; const g = c.getContext('2d'), tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+    const col = h => new THREE.Color(h), BANDS = [['#ffffff', '#ffffff', 0, 1 / 3], ['#0057b7', '#0039a6', 0.5, 1 / 3], ['#ffd700', '#d52b1e', 0.5, 1 / 3]].map(([a, b, p, q]) => [col(a), col(b), p, q]), mix = new THREE.Color();
+    let last = -1;
+    const paint = t => { const k = 0.5 - 0.5 * Math.cos(t * Math.PI / 5), step = Math.round(k * 120); if (step === last) return; last = step;      // there and back in ten seconds
+      let y = 0; for (const [a, b, p, q] of BANDS) { const h = (p + (q - p) * k) * c.height; g.fillStyle = '#' + mix.copy(a).lerp(b, k).getHexString(); g.fillRect(0, y, c.width, h + 1); y += h; } tex.needsUpdate = true; };
+    paint(0); KIT.waveFlag(G, -31, 41, 50, 30, 24, 15.6, tex, { phase: -3.1 }); SITE_ANIM.push(paint); }; }
 
 /* ---------------- Bundeskanzleramt, Ballhausplatz (Hildebrandt 1719), after photographs; a large FPÖ flag on it and one over the Präsidentschaftskanzlei in the Leopoldinischer Trakt ---------------- */
 BUILD.kanzl = (G, S) => {

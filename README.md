@@ -32,6 +32,8 @@ Beim Feuerwerk am Rathausplatz erklingt der Donauwalzer (An der schönen blauen 
 
 ## Inhalt
 
+- Kleine Neugasse (4. Bezirk) bis zum Mittersteig: Häuser mit Höhen, Stockwerken und Baujahr aus den Daten der Stadt Wien (data.wien.gv.at, CC BY 4.0); einzelne Fassaden nach Fotos, die übrigen zeittypisch.
+
 - 5.256 Gebäude aus OpenStreetMap mit prozeduralen Fassaden (Gründerzeit, Jugendstil, modern), dazu Straßen, Straßenbahngleise, Bäume, Wasser und Gelände.
 - 29 eigene Modelle der Sehenswürdigkeiten auf den OSM-Grundrissen.
 - Donaukanal und offener Wienfluss mit Ufermauern, darüber 18 Brücken und Stege aus den OSM-Daten.

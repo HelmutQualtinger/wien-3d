@@ -15,6 +15,7 @@
   DATA.sites.kanzl = { x: -237.45, u: 1541.55, y: (terrainY(-2.3745, 15.4155) - 0.2) * 100, b: 164, out: [], parts: [] };
   DATA.sites.kettb = { x: -601, u: 255, y: (terrainY(-6.01, 2.55) - 0.2) * 100, b: 73, out: [], parts: [] };
   DATA.sites.wagnerh = { x: -563, u: 328, y: (terrainY(-5.63, 3.27) - 0.2) * 100, b: 164, out: [], parts: [] };
+  DATA.sites.kngasse = { x: -307, u: -161, y: (terrainY(-3.07, -1.61) - 0.2) * 100, b: 41, out: [], parts: [] };
   DATA.sites.pilgram = { x: PILGRAM.x, u: PILGRAM.u, y: 20, b: PILGRAM.b, out: [], parts: [] };
   DATA.sites.synag = { x: 578.9, u: 1910.6, y: 18.0, b: 0, out: [], parts: [] };
   DATA.sites.leop = { x: -193.8, u: 1449.9, y: 25.4, b: 228, out: [[dmToSite(5069, -193.8, 1449.9, 228)]], parts: [], gate: dmToSite(4892, -193.8, 1449.9, 228) };
