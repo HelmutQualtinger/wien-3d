@@ -91,6 +91,7 @@ const stepFx = t => { if (fxOk) try { FX3.step(t); } catch (e) { fxOk = false; c
 for (const [id, label, k, dist] of [['sight_fireworks', 'Fireworks (Rathausplatz, at night)', 'fire', 7]]) {
   if (!FX3[k]) continue;
   const b = document.createElement('button'); b.id = id; b.textContent = label;
-  b.addEventListener('click', () => { scene.updateMatrixWorld(true); const F = FX3[k]; flyToSight({ pos: content.localToWorld(P(F.x, F.u, F.y + 1.8)), dist, from: SIGHT_TARGETS.rath && SIGHT_TARGETS.rath.from, el: 0.06 }); });
+  scene.updateMatrixWorld(true); const F = FX3[k], to = SIGHT_TARGETS.fireworks = { pos: content.localToWorld(P(F.x, F.u, F.y + 1.8)), dist, from: SIGHT_TARGETS.rath && SIGHT_TARGETS.rath.from, el: 0.06 };      // also ?sight=fireworks
+  b.addEventListener('click', () => flyToSight(to));
   document.getElementById('sightList').appendChild(b);
 }
