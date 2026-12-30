@@ -38,18 +38,85 @@ BUILD.amal = (G, S, L) => {
   const X = -12, Z = 81, y = K.ground(L, S, X, Z), g = new THREE.Group(); g.position.set(X, y, Z); G.add(g); const gr = K.stone(0x9b8f86), bz = K.M.bronze(); for (let i = 0; i < 3; i++) K.prism(g, K.reg(8, 5.2 - i * 0.8, 0, 0, Math.PI / 8), i * 0.4, 0.4 + i * 0.4, gr, gr); for (const a of [-1, 1]) for (const b of [-1, 1]) { box(g, 1.5, 1.8, 1.5, gr, a * 2.9, 1, b * 2.9); K.statue(g, a * 2.9, 2.8, b * 2.9, 2.4, bz, { ry: Math.atan2(a, b) }); } K.prism(g, K.reg(8, 2, 0, 0, Math.PI / 8), 1.2, 6.4, gr, gr); K.cornice(g, K.reg(8, 2, 0, 0, Math.PI / 8), 6.5, gr, 0.4, 0.5); K.statue(g, 0, 6.5, 0, 5, bz, { arm: 0.2 });
 };
 BUILD.neueb = (G, S) => {
-  const K = KIT, c = 0xe6dfcd, st = K.stone(c), bal = K.balM(c), cu = K.seam(0x86ab98), gold = K.M.gold(), bz = K.M.bronze(), P2 = id => K.partOf(S, id).p[0], O = S.out[0];
+  const K = KIT, c = 0xe6dfcd, st = K.stone(c), bal = K.balM(c), cu = K.seam(0x86ab98), gold = K.M.gold(), bz = K.M.bronze(), P2 = id => K.partOf(S, id).p[0];
+  /* the outline takes in the Altan before the main entrance: the house is set back there, so that above the porch (13 m) there is the open balcony and no further storeys */
+  const setBack = r => r.map((v, i) => i % 2 && Math.abs(r[i - 1]) < 11 && v > 5 ? 5 : v), O = S.out[0].map(setBack);
   const wall = K.facade({ B: 5, H: 30, base: c }, p => { p.rustic(0, 12.4, 0.75); p.win(2.5, 1, 2.2, 4.8, { arch: 0.5, key: 1 }); p.band(7.2, 0.4); p.win(2.5, 8.2, 1.6, 2.6, { lintel: 1 }); p.band(12.4, 0.8, 1.12); p.half(0.4, 14, 25.4, 0.8); p.half(4.6, 14, 25.4, 0.8); p.win(2.5, 14.6, 2, 5.4, { ped: 'tri' }); p.win(2.5, 22, 1.4, 2.2, { frame: 0.2 }); p.band(25.4, 0.8, 1.1); p.frieze(26.6, 1.3, 1); p.dentil(28.2, 0.5); p.band(28.8, 1.2, 1.13); });
-  K.prism(G, O, 0, 30, wall, st); K.cornice(G, [O[0]], 30.2, st, 1.2, 1.3); K.balustrade(G, [O[0]], 30.2, bal); S.roof.forEach(q => K.hip(G, q.map(r => K.offset(r, -1.6)), 30.2, 4, 3.2, cu)); K.along(O[0], 9, (x, z) => K.statue(G, x, 31.4, z, 2.6, st, { lo: true }), { skip: (x, z) => z < -8 });
+  K.prism(G, O, 0, 30, wall, st); K.cornice(G, [O[0]], 30.2, st, 1.2, 1.3); K.balustrade(G, [O[0]], 30.2, bal); S.roof.forEach(q => K.hip(G, q.map(r => K.offset(setBack(r), -1.6)), 30.2, 4, 3.2, cu)); K.along(O[0], 9, (x, z) => K.statue(G, x, 31.4, z, 2.6, st, { lo: true }), { skip: (x, z) => z < -8 });
   /* the curved front: arcaded ground floor pushed forward, twin columns in front of the gallery */
   const r = P2(1105055549), n = r.length / 2, curve = []; for (let i = 0; i < n; i++) if (Math.abs(r[i * 2]) < 57.5 && r[i * 2 + 1] > 6 && Math.abs(r[i * 2]) > 9.9) curve.push([r[i * 2], r[i * 2 + 1]]);
   const left = curve.filter(q => q[0] < 0).sort((a, b) => a[0] - b[0]), right = curve.filter(q => q[0] > 0).sort((a, b) => a[0] - b[0]), base = K.facade({ B: 5, H: 13, base: c }, p => { p.rustic(0, 12, 0.75); p.win(2.5, 0.8, 2.8, 6, { arch: 0.5, key: 1 }); g3(p); p.band(12, 1, 1.14); }); function g3(p) { p.raise(1.5, 8.4, 2, 2.6, 1.1); p.R(1.8, 8.7, 1.4, 2, 0.75); }
   for (const arc of [left, right]) { const out = 2.6, off = arc.map((q, i) => { const a = arc[Math.max(0, i - 1)], b = arc[Math.min(arc.length - 1, i + 1)], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz); return [q[0] - dz / l * out, q[1] + dx / l * out]; }); const ring = [...off.flat(), ...arc.slice().reverse().flat()]; K.prism(G, ring, 0, 13, base, st); K.balustrade(G, ring, 13, bal, 0); K.prism(G, ring, 25, 28, st, st); K.cap(G, [ring], 25, st); K.cornice(G, ring, 28.2, st, 0.9, 1); K.balustrade(G, ring, 28.2, bal, 0);
     for (let i = 0; i < off.length - 1; i++) { const [ax, az] = off[i], [bx, bz2] = off[i + 1], L = Math.hypot(bx - ax, bz2 - az), k = Math.max(1, Math.round(L / 4.8)), nx = -(bz2 - az) / L, nz = (bx - ax) / L, ux = (bx - ax) / L, uz = (bz2 - az) / L; for (let j = 0; j < k; j++) { const t = (j + 0.5) / k * L; for (const d of [-0.75, 0.75]) K.col(G, ax + ux * (t + d) - nx * 0.75, 13.2, az + uz * (t + d) - nz * 0.75, 11.9, 0.5, st, 10); K.statue(G, ax + ux * (t + 2.4) + nx * 0.1, 8, az + uz * (t + 2.4) + nz * 0.1, 2.6, st, { lo: true, ry: Math.atan2(nx, nz) }); } } }
-  /* middle: the Altan and the tall pavilion with the eagle */
-  const al = P2(682997388), op = K.facade({ B: 6.6, H: 13.4, base: c }, p => { p.rustic(0, 12.4, 0.75); p.win(3.3, 0.2, 3.8, 9.6, { arch: 0.5, key: 1, glass: '#2a2622', wood: '#6a5238', sill: 0 }); p.band(12.4, 1, 1.13); }); K.prism(G, al, 0, 13.4, op, st); K.cornice(G, al, 13.6, st, 0.8, 0.9); K.balustrade(G, al, 13.6, bal, 0);
-  const cr = K.rect(-10.4, 10.4, -8, 8.4), up = K.facade({ B: 20.8, H: 24, base: c }, p => { p.win(10.4, 1, 6.6, 13.4, { arch: 0.5, key: 1, frame: 0.6 }); for (const x of [1.4, 4.4, 16.4, 19.4]) p.half(x, 0, 17, 1.2); p.band(17, 0.9, 1.12); p.raise(6, 19, 8.8, 3, 1.08); p.band(22.6, 1.4, 1.14); }); K.walls(G, cr, 13.4, 37.4, up); K.cornice(G, cr, 37.6, st, 1.2, 1.3); K.cap(G, [cr], 37.5, st); K.balustrade(G, cr, 37.6, bal); for (const x of [-8.8, -5.6, 5.6, 8.8]) { K.col(G, x, 13.6, 9.6, 16.6, 0.8, st, 14); box(G, 2, 1.8, 2.6, st, x, 30.2, 9.2); K.statue(G, x, 32, 9.6, 4, st, { arm: 0.3 }); } K.hip(G, K.offset(cr, -2), 37.6, 5, 3.4, cu);
-  box(G, 5, 3, 3, st, 0, 38, 6); K.ball(G, 0, 42.4, 6, 1.1, bz, 1.5); K.ball(G, 0.9, 44.4, 6.2, 0.5, bz); K.ball(G, -0.9, 44.4, 6.2, 0.5, bz); for (const k of [-1, 1]) for (let i = 0; i < 6; i++) { const w = box(G, 0.7, 4.2 - i * 0.4, 0.3, bz, k * (1.4 + i * 0.7), 41.2 + i * 0.12, 6); w.rotation.z = -k * (0.25 + i * 0.12); } for (const k of [-1, 1]) for (const z of [7]) K.quadriga; 
+  /* middle: the porch with the entrance of the Austrian National Library, the balcony, and above it the deep arch between paired columns, the attic with the inscription of 1908 and the double eagle (after a photograph) */
+  const al = P2(682997388), pale = K.stone(0xeee8d8, 0.45), shade = K.stone(0xcfc6b0, 0.3), dark = K.stone(0x231e19, 0.15), iron = mat(0x2b2c2a, { rough: 0.4, metal: 0.7, night: 0.1 }), green = K.stone(0x4f8a78, 0.3, { rough: 0.6, metal: 0.3 }),
+    lit = mat(0x2a2620, { rough: 0.2, metal: 0.3, night: 1.4, glow: 0xffc978 }), torus = (x, y, z, R, r, m, arc) => put(G, new THREE.TorusGeometry(R, r, 8, 28, arc), m, x, y, z);
+  const rustic = K.facade({ B: 6.6, H: 13.4, base: c }, p => { p.rustic(0, 11.6, 0.75); p.band(11.6, 0.5, 1.1); p.frieze(12.3, 0.55, 0.45); p.band(13, 0.5, 1.13); });
+  K.prism(G, al, 0, 13.4, rustic, st); slab(G, -10.3, 9.9, 4.9, 6.4, 0, 13.4, st); K.cornice(G, al, 13.6, st, 0.8, 0.9); K.balustrade(G, al, 13.6, bal, 0);
+  for (const [x, z] of [[-10.2, 10], [-10.3, 15.3], [-10.4, 20], [-5.6, 22], [-0.3, 23.8], [4.9, 23.8], [9.8, 20], [9.8, 15.3], [9.8, 10.4]]) { box(G, 0.55, 1.35, 0.55, st, x, 13.6, z); K.ball(G, x, 15.25, z, 0.3, st, 1, 10); }
+  /* an arched opening with its surround, on a wall facing +z (turn: ry) */
+  const arch = (x, y, z, w, h, m, ry = 0) => { const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = ry; G.add(g); const r = w / 2, sh = new THREE.Shape(); sh.moveTo(-r, 0); sh.lineTo(r, 0); sh.lineTo(r, h - r); sh.absarc(0, h - r, r, 0, Math.PI, false); sh.lineTo(-r, 0);
+    put(g, new THREE.ShapeGeometry(sh, 20), m, 0, 0, 0.04); put(g, new THREE.TorusGeometry(r + 0.22, 0.24, 8, 28, Math.PI), pale, 0, h - r, 0.08); for (const s of [-1, 1]) box(g, 0.44, h - r, 0.3, pale, s * (r + 0.22), 0, 0.08); box(g, 0.55, 0.9, 0.55, pale, 0, h - 0.1, 0.12); return g; };
+  /* the portal with its wrought-iron gate */
+  { const X = -0.3, Z = 23.82, g = arch(X, 0, Z, 4.6, 10.2, dark);
+    for (let i = -7; i <= 7; i++) box(g, 0.07, 5.6, 0.07, iron, i * 0.3, 0, 0.16); for (const y of [0.2, 1.4, 4.2, 5.6]) box(g, 4.5, 0.14, 0.1, iron, 0, y, 0.18); box(g, 0.2, 5.6, 0.14, iron, 0, 0, 0.19);
+    for (let i = -3; i <= 3; i++) for (const y of [4.9, 6.3]) put(g, new THREE.TorusGeometry(0.27, 0.035, 5, 14), iron, i * 0.62, y, 0.2);
+    for (const s of [-1, 1]) { beam(g, [s * 2.2, 6.7, 0.2], [0, 7.9, 0.2], 0.09, iron, 5); put(g, new THREE.TorusGeometry(0.45, 0.05, 5, 16), iron, s * 1.1, 7.7, 0.18); }
+    put(g, new THREE.TorusGeometry(1.5, 0.05, 5, 24, Math.PI), iron, 0, 7.9, 0.2); for (let i = 1; i < 8; i++) { const a = i / 8 * Math.PI; beam(g, [0, 7.9, 0.19], [Math.cos(a) * 2.2, 7.9 + Math.sin(a) * 2.2, 0.19], 0.035, iron, 4); } K.ball(g, 0, 7.4, 0.3, 0.35, iron, 1.2, 8);
+    /* two banded columns */
+    for (const s of [-1, 1]) { const x = X + s * 3.75; box(G, 1.9, 1.4, 1.7, st, x, 0, Z + 0.55); cyl(G, 0.66, 0.6, 9.8, st, x, 1.4, Z + 0.7, 20); for (let y = 2; y < 10.8; y += 1.25) cyl(G, 0.78, 0.78, 0.62, shade, x, y, Z + 0.7, 20); box(G, 1.7, 0.5, 1.7, pale, x, 11.2, Z + 0.7); box(G, 1.5, 1.7, 1.4, st, x, 11.7, Z + 0.6); }
+    K.steps(G, X, Z + 0.1, 8.6, 4, 0.16, 0.42, st);
+    K.text(G, ['Österreichische', 'Nationalbibliothek'], 6.4, 1.55, X, 12.45, Z + 1.55, '#ffffff', 0, 'Georgia, serif', '#b5342a'); }
+  /* the side arches of the porch */
+  for (const z of [10.6, 17.2]) { arch(-10.42, 0, z, 3.4, 9.2, dark, -Math.PI / 2); arch(9.93, 0, z, 3.4, 9.2, dark, Math.PI / 2); }
+  /* the long banners beside the portal: Papyrus Museum and the collection of old musical instruments (with its lute) */
+  const banner = (x, z, draw) => { const o = put(G, new THREE.PlaneGeometry(1.9, 8.4), mat(0xffffff, { map: labelTex(256, 1132, draw), night: 0.9 }), x, 6.6, z); box(G, 2.1, 0.12, 0.12, iron, x, 10.8, z); return o; };
+  banner(-7.1, 22.3, (g, W, H) => { g.fillStyle = '#b5342a'; g.fillRect(0, 0, W, H); g.translate(W / 2, H / 2); g.rotate(-Math.PI / 2); g.fillStyle = '#fff'; g.font = '600 112px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('Papyrusmuseum', 0, 0); });
+  banner(6.7, 22.4, (g, W, H) => { g.fillStyle = '#f2eee4'; g.fillRect(0, 0, W, H); g.fillStyle = '#7a1f18'; g.textAlign = 'center'; g.font = '600 30px Georgia, serif'; ['Sammlung alter', 'Musik-', 'instrumente'].forEach((t, i) => g.fillText(t, W / 2, 70 + i * 40));
+    g.fillStyle = '#b5342a'; g.beginPath(); g.ellipse(W / 2, 820, 92, 170, 0, 0, 7); g.fill(); g.fillRect(W / 2 - 17, 300, 34, 380); g.save(); g.translate(W / 2, 300); g.rotate(0.5); g.fillRect(-15, -90, 30, 100); g.restore();
+    g.strokeStyle = '#f2eee4'; g.lineWidth = 3; for (let i = -2; i <= 2; i++) { g.beginPath(); g.moveTo(W / 2 + i * 7, 310); g.lineTo(W / 2 + i * 7, 900); g.stroke(); } g.beginPath(); g.arc(W / 2, 770, 34, 0, 7); g.stroke(); });
+
+  /* ---- the pavilion above the balcony ---- */
+  const Z = 8.4, Y0 = 13.4, SP = 23.2, R = 3.7, plain = K.facade({ B: 4.2, H: 16.6, base: c }, p => { for (let y = 0.6; y < 16; y += 1.1) p.R(0, y, 4.2, 0.05, 0.86); });
+  K.walls(G, K.rect(-10.4, 10.4, -8, 5.2), Y0, 30, plain); for (const s of [-1, 1]) K.walls(G, K.rect(s > 0 ? R : -10.4, s > 0 ? 10.4 : -R, 5.2, Z), Y0, 30, plain);
+  { const sh = new THREE.Shape(); sh.moveTo(-R, SP); sh.absarc(0, SP, R, Math.PI, 0, true); sh.lineTo(R, 30); sh.lineTo(-R, 30); sh.lineTo(-R, SP); const e = new THREE.ExtrudeGeometry(sh, { depth: Z - 5.2, bevelEnabled: false, curveSegments: 24 }); put(G, e, st, 0, 0, 5.2); }
+  /* coffers in the vault, archivolt, keystone, the two victories in the spandrels */
+  for (let i = 1; i < 12; i++) { const a = i / 12 * Math.PI; for (const z of [5.9, 6.8, 7.7]) box(G, 0.55, 0.14, 0.55, shade, Math.cos(a) * (R - 0.08), SP + Math.sin(a) * (R - 0.08) - 0.07, z).rotation.z = a - Math.PI / 2; }
+  torus(0, SP, Z + 0.1, R + 0.32, 0.34, pale, Math.PI); torus(0, SP, Z + 0.05, R + 0.85, 0.12, pale, Math.PI); box(G, 0.9, 1.5, 0.7, pale, 0, SP + R - 0.25, Z + 0.25);
+  for (const s of [-1, 1]) { const v = FIG.person(G, s * 4.15, 24.6, Z + 0.3, 1.45, pale, { robe: 1, hat: 'hood', R: [[-0.4, 1.3, 0.1], [-0.6, 1.6, 0.15]] }); v.rotation.z = s * 0.95; v.scale.z *= 0.55;
+    for (let i = 0; i < 4; i++) FIG.loft(G, [[s * 3.9, 26.2 - i * 0.15, Z + 0.25, 0.3, 0.08], [s * (3.0 - i * 0.25), 27.2 - i * 0.25, Z + 0.3, 0.26, 0.07], [s * (1.9 - i * 0.1), 27.35 - i * 0.45, Z + 0.3, 0.05, 0.03]], pale, { seg: 7, sub: 3 }); }
+  /* inside the niche: small columns, the arms under their crown, the doorway and the oval window in the lunette */
+  for (const s of [-1, 1]) { box(G, 0.9, 1.6, 0.9, st, s * 2.7, Y0, 5.8); K.col(G, s * 2.7, 15, 5.8, 6.6, 0.33, pale, 14); K.statue(G, s * 1.9, 22.3, 5.7, 2, pale, { lo: true }); }
+  slab(G, -R, R, 5.2, 6.3, 21.6, 22.3, st); K.cornice(G, [K.rect(-R, R, 5.2, 6.2)], 22.5, pale, 0.3, 0.4);
+  arch(0, Y0, 5.22, 2.6, 4.6, lit); FIG.shield(G, 1.9, 2.2, 0.3, pale, 0, 19.5, 5.45); K.lathe(G, [[0.55, 0], [0.62, 0.25], [0.4, 0.6], [0.1, 0.72], [0.14, 0.85], [0.01, 0.9]], pale, 0, 20.55, 5.5, 14);
+  for (const s of [-1, 1]) { FIG.loft(G, [[s * 0.9, 20.4, 5.45, 0.2], [s * 1.7, 19.6, 5.45, 0.34], [s * 1.5, 18.6, 5.45, 0.2], [s * 0.7, 18.3, 5.45, 0.08]], pale, { seg: 9 }); K.ball(G, s * 1.75, 19.6, 5.55, 0.3, pale, 1, 9); }
+  { const o = torus(0, 24.6, 5.35, 1, 0.22, pale); o.scale.set(1.25, 0.82, 1); put(G, new THREE.CircleGeometry(1, 28), lit, 0, 24.6, 5.26).scale.set(1.25, 0.82, 1); torus(0, SP, 5.3, 2.9, 0.14, pale, Math.PI); }
+  /* the paired Corinthian columns with a statue between them */
+  const capital = (x, y, z, r) => { cyl(G, r * 0.95, r * 1.5, r * 2, pale, x, y, z, 16); for (let i = 0; i < 10; i++) for (const [k, d] of [[0.3, 1.1], [1.1, 1.35]]) { const a = (i + k) / 10 * K.TAU; K.ball(G, x + Math.cos(a) * r * d, y + r * (0.45 + k), z + Math.sin(a) * r * d, r * 0.27, pale, 1.5, 6); } box(G, r * 3.3, r * 0.45, r * 3.3, pale, x, y + r * 2, z); };
+  for (const s of [-1, 1]) { slab(G, s * 6 - 2.4, s * 6 + 2.4, Z, 10.6, Y0, 16.1, st); K.cornice(G, [K.rect(s * 6 - 2.4, s * 6 + 2.4, Z, 10.6)], 16.4, pale, 0.25, 0.4);
+    for (const x of [s * 4.75, s * 7.25]) { box(G, 1.6, 0.35, 1.6, pale, x, 16.4, 9.6); cyl(G, 0.62, 0.53, 9.5, st, x, 16.75, 9.6, 20); capital(x, 26.2, 9.6, 0.53); }
+    box(G, 1.1, 1.2, 1, st, s * 6, 16.4, 9.1); K.statue(G, s * 6, 17.6, 9.15, 3.5, pale, {}); }
+  /* entablature with garlands and dentils, breaking forward over the columns */
+  for (const [x0, x1, z] of [[-10.6, -8.1, 9], [-8.1, -3.9, 10.4], [-3.9, 3.9, 9.1], [3.9, 8.1, 10.4], [8.1, 10.6, 9]]) { slab(G, x0, x1, -8, z, 27.6, 29.6, st); slab(G, x0 - 0.2, x1 + 0.2, -8, z + 0.6, 29.6, 30.2, pale);
+    for (let x = x0 + 0.25; x < x1; x += 0.5) box(G, 0.24, 0.3, 0.35, pale, x, 29.3, z + 0.1);
+    const n = Math.max(1, Math.round((x1 - x0) / 1.8)), w = (x1 - x0) / n; for (let i = 0; i < n; i++) for (let k = 0; k <= 8; k++) { const t = k / 8; K.ball(G, x0 + (i + t) * w, 29 - Math.sin(t * Math.PI) * 0.6, z + 0.12, 0.13 + Math.sin(t * Math.PI) * 0.08, pale, 1, 6); } }
+  /* attic with the inscription */
+  slab(G, -8.6, 8.6, -3, 9.4, 30.2, 34, st); K.cornice(G, [K.rect(-8.6, 8.6, -3, 9.4)], 34.4, pale, 0.6, 0.7);
+  K.text(G, ['FRANCISCVS · IOSEPHVS', 'NOVI · PALATII · ALAM', 'EXSTRVXIT · A · D · MCMVIII'], 8.4, 3, 0, 32.2, 9.45, '#c9a23a', 0, 'Georgia, serif', '#cfc7b3');
+  for (const x of [-8.2, -4.7, 4.7, 8.2]) box(G, 0.7, 3.4, 0.4, pale, x, 30.3, 9.45);
+  K.balustrade(G, [K.rect(-8.4, 8.4, -2.8, 9.2)], 34.4, bal);
+  for (const x of [-8.3, -4.8, 4.8, 8.3]) { box(G, 0.8, 1.4, 0.8, pale, x, 34.4, 9.1); FIG.person(G, x, 35.8, 9.1, 1.05, green, { robe: 1, hat: 'crown', lo: 1 }); }
+  /* the four great bronze figures before the attic, two and two, with wings */
+  for (const s of [-1, 1]) for (const [x, k] of [[s * 7.3, 1], [s * 5.4, -1]]) { box(G, 1.5, 0.6, 1.3, pale, x, 30.2, 10.1); FIG.person(G, x, 30.8, 10.1, 2.15, green, { robe: 1, hat: 'hood', R: k > 0 ? [[-0.3, 1.5, 0.1], [-0.22, 1.95, 0.2]] : undefined, L: k < 0 ? [[0.3, 1.5, 0.1], [0.25, 1.95, 0.2]] : undefined });
+    for (const w of [-1, 1]) FIG.loft(G, [[x + w * 0.25, 33.4, 9.8, 0.2, 0.07], [x + w * 0.95, 34.5, 9.7, 0.4, 0.07], [x + w * 1.05, 33.2, 9.7, 0.28, 0.06], [x + w * 0.7, 32, 9.7, 0.05, 0.03]], green, { seg: 8, sub: 3 }); }
+  /* the golden double eagle under the imperial crown, between green garlands */
+  { const y = 34.9, z = 9.3; box(G, 2.6, 1, 1.4, pale, 0, 34.4, z); FIG.loft(G, [[0, y + 0.4, z + 0.2, 0.2], [0, y + 1.1, z + 0.25, 0.62, 0.45], [0, y + 2, z + 0.2, 0.55, 0.4], [0, y + 2.5, z + 0.15, 0.25]], gold, { seg: 12 });
+    for (const k of [-1, 1]) { FIG.loft(G, [[k * 0.15, y + 2.3, z + 0.15, 0.2], [k * 0.55, y + 2.95, z + 0.2, 0.16], [k * 0.75, y + 3.1, z + 0.2, 0.2]], gold, { seg: 9 }); beam(G, [k * 0.85, y + 3.1, z + 0.2], [k * 1.25, y + 2.95, z + 0.2], 0.07, gold, 5);
+      for (let i = 0; i < 8; i++) FIG.loft(G, [[k * 0.45, y + 2.05 - i * 0.14, z + 0.1, 0.2, 0.07], [k * (2.1 + i * 0.05), y + 3.0 - i * 0.33, z + 0.1, 0.19, 0.05], [k * (3.6 - i * 0.22), y + 3.3 - i * 0.55, z + 0.1, 0.03, 0.02]], gold, { seg: 7, sub: 3 });
+      for (let i = -2; i <= 2; i++) FIG.loft(G, [[0, y + 0.6, z, 0.1], [i * 0.3, y - 0.05, z + 0.3, 0.07, 0.04]], gold, { seg: 6, sub: 1 });
+      for (let i = 0; i <= 16; i++) { const t = i / 16; torus(k * (1.2 + t * 4), 34.8 + Math.sin(t * Math.PI * 2) * 0.35, 9.3, 0.3, 0.16, green).rotation.y = i; } }
+    K.lathe(G, [[0.42, 0], [0.55, 0.3], [0.45, 0.65], [0.12, 0.85]], gold, 0, y + 3.3, z + 0.2, 14); K.ball(G, 0, y + 4.3, z + 0.2, 0.14, gold, 1, 8); box(G, 0.07, 0.45, 0.07, gold, 0, y + 4.35, z + 0.2); box(G, 0.3, 0.07, 0.07, gold, 0, y + 4.6, z + 0.2);
+    cyl(G, 0.08, 0.05, 8, iron, -1.6, 34.4, 7, 8); box(G, 1.9, 1.15, 0.05, mat(0xc8102e, { night: 0.4 }), -0.6, 41.1, 7); box(G, 1.9, 0.38, 0.07, mat(0xf4f4f4, { night: 0.4 }), -0.6, 41.48, 7); }
 };
 /* the two riders of Anton Dominik Fernkorn: terrace, marble pedestal, bronze plinth; proportions after photographs, outline of the pedestal from OpenStreetMap */
 const riderBase = (G, bz) => { const K = KIT, w = K.stone(0xe3dccd), w2 = K.stone(0xd2c9b8), oct = (a, b, c = 1.5) => [a, b - c, a, -b + c, a - c, -b, -a + c, -b, -a, -b + c, -a, b - c, -a + c, b, a - c, b];
