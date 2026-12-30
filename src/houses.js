@@ -181,7 +181,7 @@ const HOUSE_STATS = {}, FRESCO_WALLS = [];          // street walls near the Nas
   { const b = DATA.b[787] = DATA.b[787].slice(), w = b[7][0]; b[1] = 200; b[7] = [w.slice(0, 2) + '1' + w.slice(3)]; }      // Stadttempel: the street wing (front and roof) is modelled in BUILD.synag
   { const b = DATA.b[4389] = DATA.b[4389].slice(), w = b[7][0]; b[7] = ['0' + w.slice(1), ...b[7].slice(1)]; }      // east of the Stadttempel: this house juts out beyond it, so its west wall is not a party wall
   for (const h of WZ.h) { h.added = true; DATA.b.push(h); }                                              // Wienzeile south of the city data (wienzeile_data.js)
-  for (const i of [227, 4168]) SKIP_B.add(i);                                            // Majolikahaus and Medaillonhaus: BUILD.wagnerh
+  for (const i of [227, 4168, 3666]) SKIP_B.add(i);                                      // Majolikahaus, Medaillonhaus: BUILD.wagnerh; Bundeskanzleramt: BUILD.kanzl
   DATA.b.forEach((b, i) => { let x = 0, u = 0; const r = b[0][0]; for (let k = 0; k < r.length; k += 2) { x += r[k] * 2 / r.length / 10; u += r[k + 1] * 2 / r.length / 10; } if (Math.hypot(x + 601, u - 255) < 13 || inTrench(x, u)) SKIP_B.add(i); });
   for (let i = 0; i < DATA.b.length; i++) if (!SKIP_B.has(i)) house(DATA.b[i], true);
   HOUSE_STATS.real = DATA.b.length;

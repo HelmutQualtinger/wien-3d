@@ -33,6 +33,7 @@ const LANDMARKS = [
   { key: 'rotunda', name: 'Dominikanerkirche (Maria Rotunda)', dist: 0.95, h: 0.18, turn: 0.3, el: 0.55, solid: 30, at: [0, -12] },
   { key: 'jesu', name: 'Jesuitenkirche', dist: 1.0, h: 0.2, turn: 0.2, el: 0.45, solid: 34, at: [0, -8] },
   { key: 'nikolai', name: 'Russisch-orthodoxe Kathedrale', dist: 0.75, h: 0.2, turn: 0.4, el: 0.35, solid: 26, at: [0, 4] },
+  { key: 'kanzl', name: 'Bundeskanzleramt', dist: 0.62, h: 0.16, turn: -0.9, el: 0.16, solid: 0 },
   { key: 'kettb', name: 'Station Kettenbrückengasse (Otto Wagner)', dist: 0.55, h: 0.03, turn: 0.45, el: 0.3, solid: 0 },
   { key: 'wagnerh', name: 'Wienzeilenhäuser: Majolikahaus und Medaillonhaus', dist: 0.75, h: 0.12, turn: 0.2, el: 0.2, solid: 0 },
   { key: 'pilgram', name: 'Stadtbahnstation Pilgramgasse (Otto Wagner)', dist: 0.95, h: -0.01, turn: 2.6, el: 0.6, solid: 0, at: [6, 5] },

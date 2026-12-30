@@ -196,3 +196,63 @@ BUILD.nikolai = G => {
   box(G, 2.6, 4.2, 0.15, wood, 0, 1.6, 15.2); box(G, 0.07, 4.2, 0.08, gold, 0, 1.6, 15.3); kok(0, 5.9, 15.4, 0, 3.6);
 };
 }
+
+/* ---------------- FPÖ flags ---------------- */
+const fpoeTex = () => labelTex(1024, 672, (g, W, H) => { g.fillStyle = '#0056a2'; g.fillRect(0, 0, W, H); g.fillStyle = '#ffffff'; g.font = '700 310px Arial, Helvetica, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('FPÖ', W / 2, H * 0.45);
+  ['#d52b1e', '#ffffff', '#d52b1e'].forEach((c, i) => { g.fillStyle = c; g.fillRect(W * 0.14, H * 0.74 + i * 30, W * 0.72, 30); }); });
+/* on the roofs of the Rathaus (beside the main tower), the Parliament and the nave of St. Stephen's: [mast x, foot y, z, turn] in the frame of the sight */
+for (const [key, x, y, z, ry] of [['rath', -31, 41, 50, 0], ['parl', -12, 23, 20, 0], ['steph', 0, 59, 28, Math.PI / 2]]) { const build = BUILD[key];
+  BUILD[key] = (G, S, L) => { build(G, S, L); KIT.waveFlag(G, x, y, z, 30, 24, 15.6, fpoeTex(), { ry, phase: x * 0.1, both: true }); }; }
+
+/* ---------------- Bundeskanzleramt, Ballhausplatz (Hildebrandt 1719), after photographs; a large FPÖ flag on it and one over the Präsidentschaftskanzlei in the Leopoldinischer Trakt ---------------- */
+BUILD.kanzl = (G, S) => {
+  const K = KIT, b = DATA.b[3666], T = wzFrame(S), white = K.stone(0xf0efe9), cream = K.stone(0xefdfb4), roofM = K.seam(0x5a5754), gold = K.M.gold(), dark = K.stone(0x26211e, 0.1), wood = K.stone(0x5c2a20, 0.2), iron = K.stone(0x23262a, 0.25);
+  const rings = b[0].map(r => { const o = []; for (let i = 0; i < r.length; i += 2) o.push(...T(r[i] / 10, r[i + 1] / 10)); return o; });
+  let y0 = 1e9; for (let i = 0; i < b[0][0].length; i += 2) y0 = Math.min(y0, wzGround(b[0][0][i] / 10, b[0][0][i + 1] / 10)); y0 -= S.y;
+  const H = 19.5, top = y0 + H;
+  /* outer ring in the order K.walls expects, courtyards the other way round */
+  const turn = (r, sign) => { const n = r.length / 2; let a = 0; for (let i = 0; i < n; i++) { const e = (i + 1) % n; a += r[i * 2] * r[e * 2 + 1] - r[e * 2] * r[i * 2 + 1]; } if (a * sign > 0) return r; const o = []; for (let i = n - 1; i >= 0; i--) o.push(r[i * 2], r[i * 2 + 1]); return o; };
+  const [out, ...courts] = rings, O = turn(out, -1), C = courts.map(r => turn(r, 1));
+  const side = K.facade({ B: 3.4, H, base: 0xefdfb4, night: 0.4 }, p => { p.R(0, 0, 3.4, 8.4, '#eeede6'); for (let y = 0.6; y < 8.2; y += 0.75) p.R(0, y, 3.4, 0.07, 0.86);
+    p.win(1.7, 0.9, 1.3, 1.6, { plain: 1, frame: 0.12 }); p.win(1.7, 4.0, 1.4, 2.8, { key: 1 }); p.band(8.4, 0.5, 1.1); p.win(1.7, 9.9, 1.4, 3.6, { lintel: 1 }); p.band(14.9, 0.2, 1.06); p.win(1.7, 15.9, 1.3, 2.1, { frame: 0.2 }); p.band(H - 0.7, 0.7, 1.12); });
+  for (const r of [O, ...C]) { K.walls(G, r, y0 - 0.3, top, side, { v: -0.3 }); }
+  K.cornice(G, O, top + 0.1, white, 0.8, 0.6);
+  /* mansard over the street sides, flat behind */
+  K.hip(G, K.offset(O, -0.2), top + 0.1, 2.6, 4.3, roofM, null);
+  K.cap(G, [K.offset(O, -2.8), ...C], top + 4.4, K.stone(0x6a6c6e));
+  K.along(O, 5.2, (x, z) => { const n = O.length / 2; let cx = 0, cz = 0; for (let i = 0; i < n; i++) { cx += O[i * 2] / n; cz += O[i * 2 + 1] / n; } const l = Math.hypot(cx - x, cz - z) || 1, px = x + (cx - x) / l * 1.3, pz = z + (cz - z) / l * 1.3; box(G, 0.9, 1.1, 0.9, white, px, top + 1.3, pz); box(G, 1.15, 0.2, 1.15, roofM, px, top + 2.4, pz); });
+  /* the front on Ballhausplatz, painted as a whole */
+  const w = 31.4, front = labelTex(2048, Math.round(2048 * H / w), (g, W, Hp) => { const px = W / w; g.setTransform(px, 0, 0, -px, W / 2, Hp);
+    const R = (x, y, a, h, c) => { g.fillStyle = c; g.fillRect(x, y, a, h); };
+    const glass = (x, y, a, h, arch) => { const shape = (d) => { g.beginPath(); g.moveTo(x - a / 2 - d, y - d); g.lineTo(x + a / 2 + d, y - d); g.lineTo(x + a / 2 + d, y + h - (arch ? a / 2 : 0)); if (arch) g.arc(x, y + h - a / 2, a / 2 + d, 0, Math.PI); else { g.lineTo(x + a / 2 + d, y + h + d); g.lineTo(x - a / 2 - d, y + h + d); } g.closePath(); };
+      g.fillStyle = '#b9b7ae'; shape(0.28); g.fill(); g.fillStyle = '#fbfaf5'; shape(0.2); g.fill(); g.fillStyle = '#3d5260'; shape(0); g.fill(); R(x - 0.04, y, 0.08, h, '#f4f3ee'); for (let q = 0.75; q < h - 0.3; q += 0.75) R(x - a / 2, y + q, a, 0.06, '#f4f3ee'); };
+    R(-w / 2, 0, w, H, '#efdfb4'); R(-w / 2, 0, w, 8.4, '#eeede6'); for (let y = 0.6; y < 8.2; y += 0.72) R(-w / 2, y, w, 0.06, '#c9c8c0');
+    R(-w / 2, 8.4, w, 0.55, '#fbfaf5'); R(-w / 2, 8.35, w, 0.09, '#bdbbb2'); R(-w / 2, H - 0.75, w, 0.75, '#fbfaf5');
+    for (let i = 0; i < 17; i++) for (const x of [-w / 2 + 0.05, w / 2 - (i % 2 ? 0.75 : 1.05) - 0.05]) R(x, 0.2 + i * 1.1, i % 2 ? 0.75 : 1.05, 0.95, '#fbfaf5');       // quoins at the corners
+    for (let i = -4; i <= 4; i++) { const x = i * 3.25, mid = Math.abs(i) <= 1;
+      if (i) { glass(x, 1.0, 1.35, 1.6); glass(x, 4.1, 1.45, 2.8); g.strokeStyle = '#1d2024'; g.lineWidth = 0.07; for (let q = -0.72; q <= 0.73; q += 0.29) { g.beginPath(); g.moveTo(x + q, 4.0); g.lineTo(x + q, 6.95); g.stroke(); } for (let q = 4.0; q < 7; q += 0.55) { g.beginPath(); g.moveTo(x - 0.8, q); g.lineTo(x + 0.8, q); g.stroke(); }
+        R(x - 0.25, 7.2, 0.5, 0.45, '#fbfaf5'); }
+      glass(x, 9.9, mid ? 1.75 : 1.45, mid ? 4.9 : 3.6, mid); R(x - 1.0, 9.15, 2.0, 0.55, '#f6f5ef');
+      if (mid) { g.fillStyle = '#fbfaf5'; g.beginPath(); g.moveTo(x - 1.3, 14.9); g.quadraticCurveTo(x, 16.1, x + 1.3, 14.9); g.lineTo(x + 1.1, 15.2); g.quadraticCurveTo(x, 15.9, x - 1.1, 15.2); g.closePath(); g.fill(); g.fillStyle = '#c9a44c'; g.beginPath(); g.arc(x, 15.15, 0.22, 0, 7); g.fill(); }
+      else { R(x - 1.05, 13.85, 2.1, 0.32, '#fbfaf5'); R(x - 0.9, 14.17, 1.8, 0.14, '#9a988f'); }
+      glass(x, 16.2, 1.3, 1.9); } });
+  const face = new THREE.Mesh(new THREE.PlaneGeometry(w, H), mat(0xffffff, { map: front, night: 0.4 })); face.position.set(0, y0 + H / 2, 0.75); face.receiveShadow = true; G.add(face);
+  for (const s of [-1, 1]) box(G, 0.12, H, 0.8, white, s * w / 2, y0, 0.4);
+  box(G, w + 0.8, 0.5, 1.5, white, 0, top - 0.2, 0.55); box(G, w, 0.35, 0.45, white, 0, y0 + 8.4, 0.95);
+  /* four pilasters with gilded capitals in the middle */
+  for (const x of [-4.9, -1.62, 1.62, 4.9]) { box(G, 0.75, 9.2, 0.25, white, x, y0 + 9, 0.88); box(G, 1.0, 0.5, 0.36, gold, x, y0 + 18.2, 0.9); box(G, 1.0, 0.45, 0.36, white, x, y0 + 8.95, 0.9); }
+  /* portal: fluted pillars, arched wooden door, inscription, curved balcony */
+  const door = (a, hs, d) => { const s = new THREE.Shape(); s.moveTo(-a, 0); s.lineTo(a, 0); s.lineTo(a, hs); s.absarc(0, hs, a, 0, Math.PI, false); s.lineTo(-a, 0); return new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: false, curveSegments: 20 }); };
+  put(G, door(2.05, 4.2, 0.35), white, 0, y0, 0.55); put(G, door(1.65, 4.1, 0.12), dark, 0, y0, 0.85); put(G, door(1.55, 3.5, 0.1), wood, 0, y0, 0.93);
+  box(G, 0.09, 4.4, 0.05, dark, 0, y0, 1.06); for (const s of [-0.8, 0.8]) for (const y of [0.4, 1.9, 3.4]) { const q = box(G, 0.75, 0.75, 0.05, dark, s, y0 + y, 1.02); q.rotation.z = Math.PI / 4; }
+  for (const s of [-1, 1]) { box(G, 0.9, 6.5, 0.6, white, s * 2.6, y0, 1.0); for (const d of [-0.22, 0, 0.22]) box(G, 0.07, 5.2, 0.05, K.stone(0xc9c8c0), s * 2.6 + d, y0 + 0.6, 1.33); box(G, 1.1, 0.4, 0.75, white, s * 2.6, y0 + 6.5, 1.05); box(G, 0.3, 0.6, 0.3, iron, s * 2.6, y0 + 3.4, 1.5); }
+  box(G, 4.3, 1.1, 0.2, white, 0, y0 + 6.3, 0.95); K.text(G, ['RESTAVRATVM', 'MDCCLXVII'], 3.2, 0.8, 0, y0 + 6.85, 1.07, '#6b5a34');
+  box(G, 7.0, 0.45, 1.7, white, 0, y0 + 7.5, 1.45); for (let x = -3.3; x <= 3.31; x += 0.42) { const z = 2.15 - (x / 3.4) ** 2 * 0.45; cyl(G, 0.09, 0.14, 0.85, white, x, y0 + 7.95, z, 8); box(G, 0.46, 0.14, 0.26, white, x, y0 + 8.8, z); }
+  /* attic piece with the oval window over the middle */
+  box(G, 13.5, 1.9, 0.5, white, 0, top + 0.2, 0.1); for (const s of [-4.6, 4.6]) box(G, 3.2, 0.9, 0.08, K.stone(0xd8d6cc), s, top + 0.7, 0.39);
+  { const ring = put(G, new THREE.TorusGeometry(0.95, 0.28, 8, 28), white, 0, top + 2.0, 0.42); ring.scale.y = 0.82; const eye = put(G, new THREE.CircleGeometry(0.85, 24), dark, 0, top + 2.0, 0.45); eye.scale.y = 0.82; box(G, 1.1, 0.4, 0.3, white, 0, top + 2.95, 0.4); }
+  /* the flags: mast behind the front; the second one over the Präsidentschaftskanzlei */
+  const tex = fpoeTex();
+  K.waveFlag(G, -12, top + 3.5, -4, 30, 24, 15.6, tex, { phase: 1.3, both: true });
+  { const [x, z] = T(-214, 1468); K.waveFlag(G, x - 8, wzGround(-214, 1468) - S.y + 27, z, 30, 24, 15.6, tex, { phase: 3.1, both: true }); }
+};

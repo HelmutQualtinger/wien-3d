@@ -28,6 +28,17 @@
   html, body { margin: 0; height: 100%; overflow: hidden; background: #b9d3e6;
     font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
   canvas { display: block; }
+  #boot { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; background: #121820; color: #e8edf2; transition: opacity 0.6s; }
+  #boot.done { opacity: 0; pointer-events: none; }
+  .bootWheel { position: relative; width: min(46vmin, 230px); aspect-ratio: 1; }
+  .bootWheel svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .bootRim { animation: bootTurn 7s linear infinite; will-change: transform; }
+  .bootText { font-size: 20px; font-weight: 600; letter-spacing: 0.04em; }
+  .bootDots { display: flex; gap: 9px; }
+  .bootDots i { width: 9px; height: 9px; border-radius: 50%; background: #6fb1e0; animation: bootPulse 1.2s ease-in-out infinite; }
+  .bootDots i:nth-child(2) { animation-delay: 0.2s; } .bootDots i:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes bootTurn { to { transform: rotate(360deg); } }
+  @keyframes bootPulse { 0%, 100% { opacity: 0.25; transform: scale(0.7); } 50% { opacity: 1; transform: scale(1); } }
   #dock { position: fixed; top: 12px; left: 12px; width: 290px; z-index: 5; display: flex; flex-direction: column; gap: 8px; max-height: calc(100vh - 24px); overflow-y: auto; pointer-events: none; scrollbar-width: none; }
   .fp { pointer-events: auto; width: 290px; background: var(--panel-bg); color: var(--panel-fg); border-radius: 6px; font-size: 13px; line-height: 1.45; backdrop-filter: blur(4px); }
   .fp.free { position: fixed; z-index: 7; }
@@ -136,6 +147,18 @@
 <script data-goatcounter="https://helmutqualtinger.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </head>
 <body>
+<!-- loading screen: the wheel turns by CSS alone, so it keeps turning while the city is being built -->
+<div id="boot" role="status" aria-label="Loading">
+  <div class="bootWheel">
+    <svg class="bootStand" viewBox="0 0 200 200" aria-hidden="true"><path d="M100 100 L58 192 M100 100 L142 192 M40 192 H160" stroke="#3a4654" stroke-width="6" fill="none" stroke-linecap="round"/></svg>
+    <svg class="bootRim" viewBox="0 0 200 200" aria-hidden="true"><g stroke="#e8edf2" fill="none"><circle cx="100" cy="100" r="72" stroke-width="4"/><circle cx="100" cy="100" r="60" stroke-width="1.5"/>
+      <path stroke-width="1.5" d="M28 100H172M100 28V172M49 49L151 151M151 49L49 151M33.5 72.4L166.5 127.6M72.4 33.5L127.6 166.5M127.6 33.5L72.4 166.5M166.5 72.4L33.5 127.6"/></g>
+      <g fill="#c8102e"><rect x="164" y="92" width="18" height="15" rx="3"/><rect x="18" y="92" width="18" height="15" rx="3"/><rect x="91" y="19" width="18" height="15" rx="3"/><rect x="91" y="165" width="18" height="15" rx="3"/><rect x="142" y="41" width="18" height="15" rx="3"/><rect x="40" y="41" width="18" height="15" rx="3"/><rect x="142" y="143" width="18" height="15" rx="3"/><rect x="40" y="143" width="18" height="15" rx="3"/></g></svg>
+  </div>
+  <div class="bootText">Wien Innenstadt 3D</div>
+  <div class="bootDots" aria-hidden="true"><i></i><i></i><i></i></div>
+</div>
+<script>addEventListener('error', () => setTimeout(() => { if (!window.__wien) document.getElementById('boot')?.remove(); }, 0));</script>
 <div id="dock">
 <aside class="fp" id="pView" aria-label="View"><div class="fpBar"><span>View</span><button type="button" class="fpMin" title="Minimize / restore">&ndash;</button></div><div class="fpBody">
 <h1>Vienna, inner city, 3D model</h1>
@@ -147,7 +170,7 @@
     <label><input type="checkbox" id="optLabels" checked> Labels</label>
     <label><input type="checkbox" id="optTraffic" checked> Traffic (trams, fiakers, cars)</label>
     <label><input type="checkbox" id="optSound" checked> Sound effects (fountain, fireworks, hooves)</label>
-    <label><input type="checkbox" id="optRadio" checked> Radio during the ride</label>
+    <label><input type="checkbox" id="optRadio" checked> Radio</label>
     <label style="padding-left:22px"><select id="optStation" aria-label="Radio station"><option value="oe1">ORF Ö1</option><option value="wien">ORF Radio Wien</option><option value="oe3">ORF Hitradio Ö3</option><option value="falco">Falco Radio (laut.fm)</option></select></label>
     <label><input type="checkbox" id="optPanther" checked> Lipizzaner follow the rider (ride)</label>
     <label><input type="checkbox" id="optFisheye"> Fisheye lens (magnified centre, compressed edges, about 90&deg;)</label>
@@ -513,7 +536,7 @@ const ringPts = r => { const o = []; for (let i = 0; i < r.length; i += 2) o.pus
 let renderer;
 /* phones and tablets have little graphics memory: there the picture, the shadows and the large painted textures are smaller (?lite=0 / ?lite=1 overrides) */
 const LITE = (v => v ? v === '1' : /Android|iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent)))(new URLSearchParams(location.search).get('lite'));
-const glError = why => { errBox.style.display = 'flex'; errBox.textContent = 'WebGL is not available in this browser. Close the browser completely and open the page again, in Chrome or Firefox and not inside another app.' + (why ? ' (' + why + ')' : ''); };
+const glError = why => { document.getElementById('boot')?.remove(); errBox.style.display = 'flex'; errBox.textContent = 'WebGL is not available in this browser. Close the browser completely and open the page again, in Chrome or Firefox and not inside another app.' + (why ? ' (' + why + ')' : ''); };
 { const canvas = document.createElement('canvas'); let why = '';
   canvas.addEventListener('webglcontextcreationerror', e => { why = e.statusMessage || why; });
   try {
@@ -1272,6 +1295,7 @@ const LANDMARKS = [
   { key: 'rotunda', name: 'Dominikanerkirche (Maria Rotunda)', dist: 0.95, h: 0.18, turn: 0.3, el: 0.55, solid: 30, at: [0, -12] },
   { key: 'jesu', name: 'Jesuitenkirche', dist: 1.0, h: 0.2, turn: 0.2, el: 0.45, solid: 34, at: [0, -8] },
   { key: 'nikolai', name: 'Russisch-orthodoxe Kathedrale', dist: 0.75, h: 0.2, turn: 0.4, el: 0.35, solid: 26, at: [0, 4] },
+  { key: 'kanzl', name: 'Bundeskanzleramt', dist: 0.62, h: 0.16, turn: -0.9, el: 0.16, solid: 0 },
   { key: 'kettb', name: 'Station Kettenbrückengasse (Otto Wagner)', dist: 0.55, h: 0.03, turn: 0.45, el: 0.3, solid: 0 },
   { key: 'wagnerh', name: 'Wienzeilenhäuser: Majolikahaus und Medaillonhaus', dist: 0.75, h: 0.12, turn: 0.2, el: 0.2, solid: 0 },
   { key: 'pilgram', name: 'Stadtbahnstation Pilgramgasse (Otto Wagner)', dist: 0.95, h: -0.01, turn: 2.6, el: 0.6, solid: 0, at: [6, 5] },
@@ -1515,7 +1539,7 @@ const HOUSE_STATS = {}, FRESCO_WALLS = [];          // street walls near the Nas
   { const b = DATA.b[787] = DATA.b[787].slice(), w = b[7][0]; b[1] = 200; b[7] = [w.slice(0, 2) + '1' + w.slice(3)]; }      // Stadttempel: the street wing (front and roof) is modelled in BUILD.synag
   { const b = DATA.b[4389] = DATA.b[4389].slice(), w = b[7][0]; b[7] = ['0' + w.slice(1), ...b[7].slice(1)]; }      // east of the Stadttempel: this house juts out beyond it, so its west wall is not a party wall
   for (const h of WZ.h) { h.added = true; DATA.b.push(h); }                                              // Wienzeile south of the city data (wienzeile_data.js)
-  for (const i of [227, 4168]) SKIP_B.add(i);                                            // Majolikahaus and Medaillonhaus: BUILD.wagnerh
+  for (const i of [227, 4168, 3666]) SKIP_B.add(i);                                      // Majolikahaus, Medaillonhaus: BUILD.wagnerh; Bundeskanzleramt: BUILD.kanzl
   DATA.b.forEach((b, i) => { let x = 0, u = 0; const r = b[0][0]; for (let k = 0; k < r.length; k += 2) { x += r[k] * 2 / r.length / 10; u += r[k + 1] * 2 / r.length / 10; } if (Math.hypot(x + 601, u - 255) < 13 || inTrench(x, u)) SKIP_B.add(i); });
   for (let i = 0; i < DATA.b.length; i++) if (!SKIP_B.has(i)) house(DATA.b[i], true);
   HOUSE_STATS.real = DATA.b.length;
@@ -1989,6 +2013,8 @@ const KIT = (() => {
     const p = g.attributes.position, base = Float32Array.from(p.array), amp = o.amp ?? 0.09, ph = o.phase ?? 0;
     const m = mat(0xffffff, { map: tex, night: o.night ?? 0.85, rough: 0.7, metal: 0, side: THREE.DoubleSide });
     const mesh = put(G, g, m, x, y + h + 0.15 - fh / 2, z); mesh.rotation.y = o.ry || 0;
+    if (o.both) { const bt = tex.clone(); bt.repeat.x = -1; bt.offset.x = 1; bt.needsUpdate = true;        // lettering: readable from behind as well
+      const bm = mat(0xffffff, { map: bt, night: o.night ?? 0.85, rough: 0.7, metal: 0, side: THREE.BackSide }); m.side = THREE.FrontSide; put(mesh, g, bm); }
     SITE_ANIM.push(t => { for (let i = 0; i < p.count; i++) { const bx = base[i * 3], u = Math.max(0, bx / w); p.setZ(i, Math.sin(u * 5.2 - t * 3.1 + ph) * u * w * amp); } p.needsUpdate = true; g.computeVertexNormals(); });
     return mesh;
   };
@@ -3596,6 +3622,66 @@ BUILD.nikolai = G => {
   box(G, 2.6, 4.2, 0.15, wood, 0, 1.6, 15.2); box(G, 0.07, 4.2, 0.08, gold, 0, 1.6, 15.3); kok(0, 5.9, 15.4, 0, 3.6);
 };
 }
+
+/* ---------------- FPÖ flags ---------------- */
+const fpoeTex = () => labelTex(1024, 672, (g, W, H) => { g.fillStyle = '#0056a2'; g.fillRect(0, 0, W, H); g.fillStyle = '#ffffff'; g.font = '700 310px Arial, Helvetica, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('FPÖ', W / 2, H * 0.45);
+  ['#d52b1e', '#ffffff', '#d52b1e'].forEach((c, i) => { g.fillStyle = c; g.fillRect(W * 0.14, H * 0.74 + i * 30, W * 0.72, 30); }); });
+/* on the roofs of the Rathaus (beside the main tower), the Parliament and the nave of St. Stephen's: [mast x, foot y, z, turn] in the frame of the sight */
+for (const [key, x, y, z, ry] of [['rath', -31, 41, 50, 0], ['parl', -12, 23, 20, 0], ['steph', 0, 59, 28, Math.PI / 2]]) { const build = BUILD[key];
+  BUILD[key] = (G, S, L) => { build(G, S, L); KIT.waveFlag(G, x, y, z, 30, 24, 15.6, fpoeTex(), { ry, phase: x * 0.1, both: true }); }; }
+
+/* ---------------- Bundeskanzleramt, Ballhausplatz (Hildebrandt 1719), after photographs; a large FPÖ flag on it and one over the Präsidentschaftskanzlei in the Leopoldinischer Trakt ---------------- */
+BUILD.kanzl = (G, S) => {
+  const K = KIT, b = DATA.b[3666], T = wzFrame(S), white = K.stone(0xf0efe9), cream = K.stone(0xefdfb4), roofM = K.seam(0x5a5754), gold = K.M.gold(), dark = K.stone(0x26211e, 0.1), wood = K.stone(0x5c2a20, 0.2), iron = K.stone(0x23262a, 0.25);
+  const rings = b[0].map(r => { const o = []; for (let i = 0; i < r.length; i += 2) o.push(...T(r[i] / 10, r[i + 1] / 10)); return o; });
+  let y0 = 1e9; for (let i = 0; i < b[0][0].length; i += 2) y0 = Math.min(y0, wzGround(b[0][0][i] / 10, b[0][0][i + 1] / 10)); y0 -= S.y;
+  const H = 19.5, top = y0 + H;
+  /* outer ring in the order K.walls expects, courtyards the other way round */
+  const turn = (r, sign) => { const n = r.length / 2; let a = 0; for (let i = 0; i < n; i++) { const e = (i + 1) % n; a += r[i * 2] * r[e * 2 + 1] - r[e * 2] * r[i * 2 + 1]; } if (a * sign > 0) return r; const o = []; for (let i = n - 1; i >= 0; i--) o.push(r[i * 2], r[i * 2 + 1]); return o; };
+  const [out, ...courts] = rings, O = turn(out, -1), C = courts.map(r => turn(r, 1));
+  const side = K.facade({ B: 3.4, H, base: 0xefdfb4, night: 0.4 }, p => { p.R(0, 0, 3.4, 8.4, '#eeede6'); for (let y = 0.6; y < 8.2; y += 0.75) p.R(0, y, 3.4, 0.07, 0.86);
+    p.win(1.7, 0.9, 1.3, 1.6, { plain: 1, frame: 0.12 }); p.win(1.7, 4.0, 1.4, 2.8, { key: 1 }); p.band(8.4, 0.5, 1.1); p.win(1.7, 9.9, 1.4, 3.6, { lintel: 1 }); p.band(14.9, 0.2, 1.06); p.win(1.7, 15.9, 1.3, 2.1, { frame: 0.2 }); p.band(H - 0.7, 0.7, 1.12); });
+  for (const r of [O, ...C]) { K.walls(G, r, y0 - 0.3, top, side, { v: -0.3 }); }
+  K.cornice(G, O, top + 0.1, white, 0.8, 0.6);
+  /* mansard over the street sides, flat behind */
+  K.hip(G, K.offset(O, -0.2), top + 0.1, 2.6, 4.3, roofM, null);
+  K.cap(G, [K.offset(O, -2.8), ...C], top + 4.4, K.stone(0x6a6c6e));
+  K.along(O, 5.2, (x, z) => { const n = O.length / 2; let cx = 0, cz = 0; for (let i = 0; i < n; i++) { cx += O[i * 2] / n; cz += O[i * 2 + 1] / n; } const l = Math.hypot(cx - x, cz - z) || 1, px = x + (cx - x) / l * 1.3, pz = z + (cz - z) / l * 1.3; box(G, 0.9, 1.1, 0.9, white, px, top + 1.3, pz); box(G, 1.15, 0.2, 1.15, roofM, px, top + 2.4, pz); });
+  /* the front on Ballhausplatz, painted as a whole */
+  const w = 31.4, front = labelTex(2048, Math.round(2048 * H / w), (g, W, Hp) => { const px = W / w; g.setTransform(px, 0, 0, -px, W / 2, Hp);
+    const R = (x, y, a, h, c) => { g.fillStyle = c; g.fillRect(x, y, a, h); };
+    const glass = (x, y, a, h, arch) => { const shape = (d) => { g.beginPath(); g.moveTo(x - a / 2 - d, y - d); g.lineTo(x + a / 2 + d, y - d); g.lineTo(x + a / 2 + d, y + h - (arch ? a / 2 : 0)); if (arch) g.arc(x, y + h - a / 2, a / 2 + d, 0, Math.PI); else { g.lineTo(x + a / 2 + d, y + h + d); g.lineTo(x - a / 2 - d, y + h + d); } g.closePath(); };
+      g.fillStyle = '#b9b7ae'; shape(0.28); g.fill(); g.fillStyle = '#fbfaf5'; shape(0.2); g.fill(); g.fillStyle = '#3d5260'; shape(0); g.fill(); R(x - 0.04, y, 0.08, h, '#f4f3ee'); for (let q = 0.75; q < h - 0.3; q += 0.75) R(x - a / 2, y + q, a, 0.06, '#f4f3ee'); };
+    R(-w / 2, 0, w, H, '#efdfb4'); R(-w / 2, 0, w, 8.4, '#eeede6'); for (let y = 0.6; y < 8.2; y += 0.72) R(-w / 2, y, w, 0.06, '#c9c8c0');
+    R(-w / 2, 8.4, w, 0.55, '#fbfaf5'); R(-w / 2, 8.35, w, 0.09, '#bdbbb2'); R(-w / 2, H - 0.75, w, 0.75, '#fbfaf5');
+    for (let i = 0; i < 17; i++) for (const x of [-w / 2 + 0.05, w / 2 - (i % 2 ? 0.75 : 1.05) - 0.05]) R(x, 0.2 + i * 1.1, i % 2 ? 0.75 : 1.05, 0.95, '#fbfaf5');       // quoins at the corners
+    for (let i = -4; i <= 4; i++) { const x = i * 3.25, mid = Math.abs(i) <= 1;
+      if (i) { glass(x, 1.0, 1.35, 1.6); glass(x, 4.1, 1.45, 2.8); g.strokeStyle = '#1d2024'; g.lineWidth = 0.07; for (let q = -0.72; q <= 0.73; q += 0.29) { g.beginPath(); g.moveTo(x + q, 4.0); g.lineTo(x + q, 6.95); g.stroke(); } for (let q = 4.0; q < 7; q += 0.55) { g.beginPath(); g.moveTo(x - 0.8, q); g.lineTo(x + 0.8, q); g.stroke(); }
+        R(x - 0.25, 7.2, 0.5, 0.45, '#fbfaf5'); }
+      glass(x, 9.9, mid ? 1.75 : 1.45, mid ? 4.9 : 3.6, mid); R(x - 1.0, 9.15, 2.0, 0.55, '#f6f5ef');
+      if (mid) { g.fillStyle = '#fbfaf5'; g.beginPath(); g.moveTo(x - 1.3, 14.9); g.quadraticCurveTo(x, 16.1, x + 1.3, 14.9); g.lineTo(x + 1.1, 15.2); g.quadraticCurveTo(x, 15.9, x - 1.1, 15.2); g.closePath(); g.fill(); g.fillStyle = '#c9a44c'; g.beginPath(); g.arc(x, 15.15, 0.22, 0, 7); g.fill(); }
+      else { R(x - 1.05, 13.85, 2.1, 0.32, '#fbfaf5'); R(x - 0.9, 14.17, 1.8, 0.14, '#9a988f'); }
+      glass(x, 16.2, 1.3, 1.9); } });
+  const face = new THREE.Mesh(new THREE.PlaneGeometry(w, H), mat(0xffffff, { map: front, night: 0.4 })); face.position.set(0, y0 + H / 2, 0.75); face.receiveShadow = true; G.add(face);
+  for (const s of [-1, 1]) box(G, 0.12, H, 0.8, white, s * w / 2, y0, 0.4);
+  box(G, w + 0.8, 0.5, 1.5, white, 0, top - 0.2, 0.55); box(G, w, 0.35, 0.45, white, 0, y0 + 8.4, 0.95);
+  /* four pilasters with gilded capitals in the middle */
+  for (const x of [-4.9, -1.62, 1.62, 4.9]) { box(G, 0.75, 9.2, 0.25, white, x, y0 + 9, 0.88); box(G, 1.0, 0.5, 0.36, gold, x, y0 + 18.2, 0.9); box(G, 1.0, 0.45, 0.36, white, x, y0 + 8.95, 0.9); }
+  /* portal: fluted pillars, arched wooden door, inscription, curved balcony */
+  const door = (a, hs, d) => { const s = new THREE.Shape(); s.moveTo(-a, 0); s.lineTo(a, 0); s.lineTo(a, hs); s.absarc(0, hs, a, 0, Math.PI, false); s.lineTo(-a, 0); return new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: false, curveSegments: 20 }); };
+  put(G, door(2.05, 4.2, 0.35), white, 0, y0, 0.55); put(G, door(1.65, 4.1, 0.12), dark, 0, y0, 0.85); put(G, door(1.55, 3.5, 0.1), wood, 0, y0, 0.93);
+  box(G, 0.09, 4.4, 0.05, dark, 0, y0, 1.06); for (const s of [-0.8, 0.8]) for (const y of [0.4, 1.9, 3.4]) { const q = box(G, 0.75, 0.75, 0.05, dark, s, y0 + y, 1.02); q.rotation.z = Math.PI / 4; }
+  for (const s of [-1, 1]) { box(G, 0.9, 6.5, 0.6, white, s * 2.6, y0, 1.0); for (const d of [-0.22, 0, 0.22]) box(G, 0.07, 5.2, 0.05, K.stone(0xc9c8c0), s * 2.6 + d, y0 + 0.6, 1.33); box(G, 1.1, 0.4, 0.75, white, s * 2.6, y0 + 6.5, 1.05); box(G, 0.3, 0.6, 0.3, iron, s * 2.6, y0 + 3.4, 1.5); }
+  box(G, 4.3, 1.1, 0.2, white, 0, y0 + 6.3, 0.95); K.text(G, ['RESTAVRATVM', 'MDCCLXVII'], 3.2, 0.8, 0, y0 + 6.85, 1.07, '#6b5a34');
+  box(G, 7.0, 0.45, 1.7, white, 0, y0 + 7.5, 1.45); for (let x = -3.3; x <= 3.31; x += 0.42) { const z = 2.15 - (x / 3.4) ** 2 * 0.45; cyl(G, 0.09, 0.14, 0.85, white, x, y0 + 7.95, z, 8); box(G, 0.46, 0.14, 0.26, white, x, y0 + 8.8, z); }
+  /* attic piece with the oval window over the middle */
+  box(G, 13.5, 1.9, 0.5, white, 0, top + 0.2, 0.1); for (const s of [-4.6, 4.6]) box(G, 3.2, 0.9, 0.08, K.stone(0xd8d6cc), s, top + 0.7, 0.39);
+  { const ring = put(G, new THREE.TorusGeometry(0.95, 0.28, 8, 28), white, 0, top + 2.0, 0.42); ring.scale.y = 0.82; const eye = put(G, new THREE.CircleGeometry(0.85, 24), dark, 0, top + 2.0, 0.45); eye.scale.y = 0.82; box(G, 1.1, 0.4, 0.3, white, 0, top + 2.95, 0.4); }
+  /* the flags: mast behind the front; the second one over the Präsidentschaftskanzlei */
+  const tex = fpoeTex();
+  K.waveFlag(G, -12, top + 3.5, -4, 30, 24, 15.6, tex, { phase: 1.3, both: true });
+  { const [x, z] = T(-214, 1468); K.waveFlag(G, x - 8, wzGround(-214, 1468) - S.y + 27, z, 30, 24, 15.6, tex, { phase: 3.1, both: true }); }
+};
 /* ---------------- Jonas-Reindl, the two-storey tram loop at Schottentor (1961). Metres; x along the long axis of the oval, z to the south-east, y up from the lower level.
  * The oval and the two loops follow the mapped tracks (REINDL in ground.js): lines 37-42 turn below, 43 and 44 on the ring deck above, which leaves the middle open to the sky. ---------------- */
 BUILD.reindl = (G, S, L) => {
@@ -3890,6 +3976,7 @@ BUILD.wagnerh = (G, S, L) => {
   DATA.sites.rotunda = { x: 882.65, u: 1601.5, y: 18.6, b: 309, out: [[[-13, 0, 13, 0, 12, -55, 3, -59, -12, -55]]], parts: [] };
   DATA.sites.jesu = { x: 780.6, u: 1604.45, y: 19, b: 209.6, out: [[[-14, 0, 14, 0, 14, -42, 6, -55, -13, -55]]], parts: [] };
   DATA.sites.nikolai = { x: 1339.1, u: 327.8, y: 22.4, b: 272.7, out: [[[-12, -12, -3, -17, 1, -17, 8, -12, 12, -12, 12, 15, -12, 15]]], parts: [] };
+  DATA.sites.kanzl = { x: -237.45, u: 1541.55, y: (terrainY(-2.3745, 15.4155) - 0.2) * 100, b: 164, out: [], parts: [] };
   DATA.sites.kettb = { x: -601, u: 255, y: (terrainY(-6.01, 2.55) - 0.2) * 100, b: 73, out: [], parts: [] };
   DATA.sites.wagnerh = { x: -563, u: 328, y: (terrainY(-5.63, 3.27) - 0.2) * 100, b: 164, out: [], parts: [] };
   DATA.sites.pilgram = { x: PILGRAM.x, u: PILGRAM.u, y: 20, b: PILGRAM.b, out: [], parts: [] };
@@ -5061,7 +5148,7 @@ const STATIONS = { oe1: 'https://orf-live.ors-shoutcast.at/oe1-q2a', wien: 'http
   }
   function stop() {
     if (!R.on) return;
-    R.on = false; radio(false); clearInterval(R.timer); if (!R.demo || BT.on) api('/resistance', { level: RES_LO }).catch(() => {});
+    R.on = false; clearInterval(R.timer); if (!R.demo || BT.on) api('/resistance', { level: RES_LO }).catch(() => {});
     bikes.visible = false; HA.g.visible = HB.g.visible = false; TRAFFIC_AVOID.on = false; $('rideHud').hidden = true; $('pDash').hidden = true; banner('');
     const dir = new THREE.Vector3(); camera.getWorldDirection(dir); nav.yaw = Math.atan2(-dir.x, -dir.z); nav.pitch = Math.asin(clamp(dir.y, -1, 1)); nav.fly = null; nav.vel.set(0, 0, 0);
   }
@@ -5072,8 +5159,10 @@ const STATIONS = { oe1: 'https://orf-live.ors-shoutcast.at/oe1-q2a', wien: 'http
   });
   $('rdStart').onclick = start; $('rdLog').onclick = $('rhLog').onclick = saveLog; $('rhEnd').onclick = stop; $('rdBt').onclick = btConnect;
   $('rhPause').onclick = () => { R.paused = !R.paused; $('rhPause').textContent = tr(R.paused ? 'Resume' : 'Pause'); if (R.paused && !R.demo) { R.sent = RES_LO; R.lastSend = performance.now(); api('/resistance', { level: RES_LO }).catch(() => {}); } };
-  $('optRadio').addEventListener('change', e => { if (R.on) radio(e.target.checked); });
-  $('optStation').addEventListener('change', () => { if (R.on && $('optRadio').checked) radio(true); });
+  /* the radio plays with and without a ride; a browser starts it with the first click or key press (see above) */
+  $('optRadio').addEventListener('change', e => radio(e.target.checked));
+  $('optStation').addEventListener('change', () => { if ($('optRadio').checked) radio(true); });
+  wanted = $('optRadio').checked;
   $('rhCam').onclick = () => { R.cam = (R.cam + 1) % 6; R.camPos = null; R.ringCam = null; };
   window.addEventListener('keydown', e => { if (!R.on || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return; if (e.key === 'Escape') stop(); else if (R.demo && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { e.preventDefault(); R.simV = clamp(R.simV + (e.key === 'ArrowUp' ? 1 : -1) * (e.shiftKey ? 5 : 1) / 3.6, 0, 60 / 3.6); } else if (e.key.toLowerCase() === 'p') $('rhPause').onclick(); else if (e.key.toLowerCase() === 'v') $('rhCam').onclick(); });
 
@@ -5723,7 +5812,9 @@ const QUALITY = { steps: [1, 0.85, 0.7, 0.58, 0.5], at: 0, low: 0, high: 0, fail
 const fpsEl = document.getElementById('fps'); let fpsN = 0, fpsT = performance.now();
 window.__wien = { THREE, scene, camera, content, renderer, nav, sky, DATA, LANDMARKS, SIGHT_TARGETS, RIDE, COLL, QUALITY, POST, TRAMS, SHIPS, HOUSE_STATS, flyToSight, terrainY, roadY, SITE_AT, landmarkGroup };      // for tests from the console
 { const s = new URLSearchParams(location.search).get('sight'); if (s && SIGHT_TARGETS[s]) flyToSight(SIGHT_TARGETS[s], 0); }
+let bootFrames = 0;
 renderer.setAnimationLoop(() => {
+  if (bootFrames < 3 && ++bootFrames === 3) { const b = document.getElementById('boot'); if (b) { b.classList.add('done'); setTimeout(() => b.remove(), 700); } }      // the city is on the screen
   const now = performance.now(), wdt = Math.min((now - (window.__wl || now)) / 1000, 0.1); window.__wl = now;
   fpsN++; if (now - fpsT >= 500) { const f = fpsN * 1000 / (now - fpsT); fpsEl.textContent = Math.round(f) + ' fps'; fpsN = 0; fpsT = now;
     if (FISH.on && FISH.rt) { const sc = f < 40 ? FISH.scale * 0.85 : f > 58 ? FISH.scale * 1.08 : FISH.scale; const c = Math.min(1, Math.max(0.7, sc)); if (Math.abs(c - FISH.scale) > 1e-3) { FISH.scale = c; fishSize(); } } }   // fisheye: lower the resolution of the wide render when the frame rate is low, raise it again when there is room

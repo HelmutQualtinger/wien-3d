@@ -12,6 +12,7 @@
   DATA.sites.rotunda = { x: 882.65, u: 1601.5, y: 18.6, b: 309, out: [[[-13, 0, 13, 0, 12, -55, 3, -59, -12, -55]]], parts: [] };
   DATA.sites.jesu = { x: 780.6, u: 1604.45, y: 19, b: 209.6, out: [[[-14, 0, 14, 0, 14, -42, 6, -55, -13, -55]]], parts: [] };
   DATA.sites.nikolai = { x: 1339.1, u: 327.8, y: 22.4, b: 272.7, out: [[[-12, -12, -3, -17, 1, -17, 8, -12, 12, -12, 12, 15, -12, 15]]], parts: [] };
+  DATA.sites.kanzl = { x: -237.45, u: 1541.55, y: (terrainY(-2.3745, 15.4155) - 0.2) * 100, b: 164, out: [], parts: [] };
   DATA.sites.kettb = { x: -601, u: 255, y: (terrainY(-6.01, 2.55) - 0.2) * 100, b: 73, out: [], parts: [] };
   DATA.sites.wagnerh = { x: -563, u: 328, y: (terrainY(-5.63, 3.27) - 0.2) * 100, b: 164, out: [], parts: [] };
   DATA.sites.pilgram = { x: PILGRAM.x, u: PILGRAM.u, y: 20, b: PILGRAM.b, out: [], parts: [] };

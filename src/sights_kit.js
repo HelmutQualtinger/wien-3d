@@ -109,6 +109,8 @@ const KIT = (() => {
     const p = g.attributes.position, base = Float32Array.from(p.array), amp = o.amp ?? 0.09, ph = o.phase ?? 0;
     const m = mat(0xffffff, { map: tex, night: o.night ?? 0.85, rough: 0.7, metal: 0, side: THREE.DoubleSide });
     const mesh = put(G, g, m, x, y + h + 0.15 - fh / 2, z); mesh.rotation.y = o.ry || 0;
+    if (o.both) { const bt = tex.clone(); bt.repeat.x = -1; bt.offset.x = 1; bt.needsUpdate = true;        // lettering: readable from behind as well
+      const bm = mat(0xffffff, { map: bt, night: o.night ?? 0.85, rough: 0.7, metal: 0, side: THREE.BackSide }); m.side = THREE.FrontSide; put(mesh, g, bm); }
     SITE_ANIM.push(t => { for (let i = 0; i < p.count; i++) { const bx = base[i * 3], u = Math.max(0, bx / w); p.setZ(i, Math.sin(u * 5.2 - t * 3.1 + ph) * u * w * amp); } p.needsUpdate = true; g.computeVertexNormals(); });
     return mesh;
   };
