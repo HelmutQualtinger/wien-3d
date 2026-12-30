@@ -20,7 +20,9 @@ const FX3 = (() => { try {
     const jets = [[0, 0, 0.25, 0, 0.006]]; for (let i = 0; i < 12; i++) jets.push([Math.cos(i / 12 * TAU2) * 0.055, Math.sin(i / 12 * TAU2) * 0.055, 0.11, -0.035, 0.003]); for (let i = 0; i < 40; i++) jets.push([Math.cos(i / 40 * TAU2) * 0.165, Math.sin(i / 40 * TAU2) * 0.165, 0.035, -0.09, 0.0015]);
     const PN = i => i === 0 ? 900 : i < 13 ? 110 : 40, M = jets.reduce((a, _, i) => a + PN(i), 0), pos = new Float32Array(M * 3), sd = Array.from({ length: M }, () => [Math.random(), Math.random() * TAU2, Math.random()]);
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); const mt = new THREE.PointsMaterial({ color: 0xf2f8ff, size: 0.011, transparent: true, opacity: 0.6, depthWrite: false, map: glowTex }), pts = new THREE.Points(geo, mt); pts.frustumCulled = false; grp.add(pts);
-    out.jet = { x: bx, u: bu, y: wy, step(t) { let k = 0; jets.forEach(([x, u, H, r, s], j) => { const c = Math.hypot(x, u) || 1, dx = x / c, du = u / c, h0 = H * (0.94 + 0.06 * Math.sin(t * 1.3 + j)); for (let i = 0; i < PN(j); i++, k++) { const q = sd[k], f = (t * (j ? 0.7 : 0.42) + q[0]) % 1, a = q[1], rr = s * (0.4 + 3.5 * f * q[2]);
+    const rings = Array.from({ length: 48 }, (_, i) => { const m = new THREE.Mesh(new THREE.RingGeometry(0.82, 1, 20), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false })); m.rotation.x = -Math.PI / 2; grp.add(m); return { m, p: i / 48, n: -1 }; });
+    const ripple = t => rings.forEach((q, i) => { const c = t * 0.55 + q.p, n = Math.floor(c), f = c - n; if (n !== q.n) { q.n = n; const a = Math.random() * TAU2, r = i % 3 ? 0.07 + Math.random() * 0.035 : 0.02 + Math.random() * 0.14; q.m.position.set(bx + Math.cos(a) * r, wy + 0.0015, -(bu + Math.sin(a) * r)); } q.m.scale.setScalar(0.002 + 0.014 * f); q.m.material.opacity = 0.55 * (1 - f); });
+    out.jet = { x: bx, u: bu, y: wy, step(t) { let k = 0; ripple(t); jets.forEach(([x, u, H, r, s], j) => { const c = Math.hypot(x, u) || 1, dx = x / c, du = u / c, h0 = H * (j ? 0.9 + 0.1 * Math.sin(t * 2.1 + j * 0.9) : 0.82 + 0.13 * Math.sin(t * 1.1) + 0.05 * Math.sin(t * 3.7)); for (let i = 0; i < PN(j); i++, k++) { const q = sd[k], f = (t * (j ? 1.0 : 0.62) + q[0]) % 1, a = q[1], rr = s * (0.4 + 3.5 * f * q[2]);
         pos[k * 3] = bx + x + dx * r * f + Math.cos(a) * rr; pos[k * 3 + 1] = wy + 4 * h0 * f * (1 - f); pos[k * 3 + 2] = -(bu + u + du * r * f) + Math.sin(a) * rr; } }); geo.attributes.position.needsUpdate = true; const n = night(); if (n > 0.05) mt.color.setHSL((t * 0.03) % 1, 0.75 * n, 0.72); else mt.color.setHex(0xf2f8ff); } }; }
   /* ---- fireworks over the Rathausplatz: at night and when you have finished ---- */
   { { const X = SITE_AT('rath', 0, 150)[0], U = SITE_AT('rath', 0, 150)[1], Y = terrainY(X, U);
@@ -57,7 +59,8 @@ const FX3 = (() => { try {
   return { ...out, step(t) { for (const k of ['jet', 'fire']) if (out[k]) out[k].step(t); } };
 } catch (e) { console.warn('extras failed', e); return { step() {} }; } })();
 let fxOk = true;
-const stepFx = t => { if (fxOk) try { FX3.step(t); SFX.step(t); } catch (e) { fxOk = false; console.warn('extras stopped', e); } };
+let sfxOk = true;                                                  // apart from each other: a fault in the sound must not stop the water
+const stepFx = t => { if (fxOk) try { FX3.step(t); } catch (e) { fxOk = false; console.warn('extras stopped', e); } if (sfxOk) try { SFX.step(t); } catch (e) { sfxOk = false; console.warn('sound effects stopped', e); } };
 for (const [id, label, k, dist] of [['sight_fireworks', 'Fireworks (Rathausplatz, at night)', 'fire', 2.2]]) {
   if (!FX3[k]) continue;
   const b = document.createElement('button'); b.id = id; b.textContent = label;

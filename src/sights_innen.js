@@ -1,4 +1,4 @@
-/* ---------------- Haas-Haus, Peterskirche, Ruprechtskirche, Dominikanerkirche, Jesuitenkirche ----------------
+/* ---------------- Haas-Haus, Peterskirche, Ruprechtskirche, Dominikanerkirche, Jesuitenkirche, Russian cathedral ----------------
  * Plans after the outlines and building parts in OpenStreetMap, elevations modelled after the buildings. */
 {
 const pts = a => a.flat(), turned = r => { let s = 0; const n = r.length / 2; for (let i = 0; i < n; i++) { const e = (i + 1) % n; s += r[i * 2] * r[e * 2 + 1] - r[e * 2] * r[i * 2 + 1]; } if (s < 0) return r; const o = []; for (let i = n - 1; i >= 0; i--) o.push(r[i * 2], r[i * 2 + 1]); return o; };
@@ -159,5 +159,40 @@ BUILD.jesu = G => {
   for (const [x, w, h] of [[0, 3.2, 6.4], [-5.6, 1.9, 4.4], [5.6, 1.9, 4.4]]) { box(G, w, h - w * 0.2, 0.15, wood, x, 0.45, 0.1); box(G, 0.06, h - w * 0.2, 0.08, gold, x, 0.45, 0.2); K.openWall(G, x, 0.45, 0.45, w + 1.4, h + 0.9, 0.4, [{ x: 0, y: 0.02, w, h, a: 0.3 }], white); K.cornice(G, R(x - w / 2 - 0.9, x + w / 2 + 0.9, 0, 0.6), h + 1.6, white, 0.25, 0.3);
     const s = new THREE.Shape(); s.moveTo(-w / 2 - 0.9, 0); s.lineTo(w / 2 + 0.9, 0); s.lineTo(0, w * 0.45); s.closePath(); put(G, new THREE.ExtrudeGeometry(s, { depth: 0.4, bevelEnabled: false }), white, x, h + 1.65, 0.1); }
   K.statue(G, 0, 9.4, 0.3, 2.2, white, { arm: 0.6 }); K.steps(G, 0, 0.6, 15, 3, 0.15, 0.4, dk);
+};
+
+/* Russian Orthodox cathedral of St Nicholas (Jaurèsgasse), 1893-1899, in the manner of 17th century Muscovite churches: gilded onion domes over arched gables */
+BUILD.nikolai = G => {
+  const K = KIT, c = 0xe6c98e, st = K.stone(c), white = K.stone(0xf2ede0), brick = K.stone(0x9c4a36), green = K.seam(0x4f7f68), gold = mat(0xe8b73c, { rough: 0.22, metal: 0.75, night: 0.55, glow: 0xc88a20 }), wood = K.stone(0x4a2f22), dark = K.stone(0x6a5a48);
+  const R = (x0, x1, z0, z1) => turned(K.rect(x0, x1, z0, z1));
+  /* a window under a pointed arch with white surround and red sill */
+  const kwin = (p, x, y, w, h) => { const g = p.g; g.beginPath(); g.moveTo(x - w * 0.85, y + h - w * 0.2); g.quadraticCurveTo(x - w * 0.8, y + h + w * 0.55, x, y + h + w * 0.95); g.quadraticCurveTo(x + w * 0.8, y + h + w * 0.55, x + w * 0.85, y + h - w * 0.2); g.closePath(); g.fillStyle = p.c(1.14); g.fill(); g.strokeStyle = '#9c4a36'; g.lineWidth = 0.12; g.stroke(); p.win(x, y, w, h, { arch: 0.5, frame: 0.25 }); for (const k of [-1, 1]) p.R(x + k * (w / 2 + 0.42) - 0.11, y, 0.22, h - 0.2, 1.16); p.R(x - w, y - 0.45, 2 * w, 0.22, '#9c4a36'); };
+  const low = K.facade({ B: 4, H: 10, base: c }, p => { p.R(0, 0, 4, 1.4, '#b9a98c'); p.R(0, 1.4, 4, 0.25, '#9c4a36'); kwin(p, 2, 3, 1.2, 3.2); p.R(0, 8.6, 4, 0.3, '#9c4a36'); p.dentil(9.1, 0.4); p.band(9.5, 0.6, 1.14); p.pil(0, 1.6, 8.5, 0.5, 1.12); p.pil(4, 1.6, 8.5, 0.5, 1.12); }),
+    high = K.facade({ B: 5.1, H: 20, base: c }, p => { kwin(p, 2.55, 11.4, 1.5, 4.2); p.R(0, 17.3, 5.1, 0.3, '#9c4a36'); p.dentil(18.1, 0.4); p.band(19.4, 0.8, 1.14); p.pil(0, 0, 17, 0.6, 1.14); p.pil(5.1, 0, 17, 0.6, 1.14); p.pil(0.75, 10, 17, 0.3, 1.14); p.pil(4.35, 10, 17, 0.3, 1.14); });
+  /* the lower storey and the porch roof */
+  const O = turned(pts([[-12.1, -11.8], [-7.7, -12], [-6.5, -14], [-3, -16.7], [1.1, -17.2], [4.9, -15.5], [7.3, -13.1], [7.7, -11.8], [11.9, -11.8], [11.9, 11.6], [8.6, 11.9], [8.6, 15], [-8.4, 15], [-8.5, 11.6], [-12, 11.6]]));
+  K.walls(G, O, 0, 10, low); K.cornice(G, O, 10.1, white, 0.45, 0.5); K.hip(G, O, 10.1, 3, 1.6, green);
+  /* a row of kokoshniks: rounded gables with a point */
+  const kok = (x, y, z, ry, w) => { const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = ry; G.add(g); const sh = r => { const s = new THREE.Shape(); s.moveTo(-r, 0); s.bezierCurveTo(-r * 1.08, r * 0.75, -r * 0.45, r, 0, r * 1.38); s.bezierCurveTo(r * 0.45, r, r * 1.08, r * 0.75, r, 0); s.closePath(); return s; }, e = (r, d, m, zz, dy) => put(g, new THREE.ExtrudeGeometry(sh(r), { depth: d, bevelEnabled: false }), m, 0, dy, zz); e(w / 2, 0.35, white, -0.35, 0); e(w / 2 * 0.82, 0.1, brick, 0, 0.02); e(w / 2 * 0.64, 0.1, st, 0.08, 0.04); };
+  const gables = (x0, x1, z0, z1, y, w) => { for (const [ax, az, bx, bz, ry] of [[x0, z1, x1, z1, 0], [x1, z1, x1, z0, Math.PI / 2], [x1, z0, x0, z0, Math.PI], [x0, z0, x0, z1, -Math.PI / 2]]) { const L = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.round(L / w)); for (let i = 0; i < n; i++) kok(ax + (bx - ax) * (i + 0.5) / n, y, az + (bz - az) * (i + 0.5) / n, ry, L / n * 0.96); } };
+  /* the church itself: cube, west arm, apse */
+  const cube = R(-7.65, 7.65, -7.8, 7.8); K.walls(G, cube, 0, 20, high); K.cornice(G, cube, 20.1, white, 0.6, 0.7); K.hip(G, cube, 20.1, 4.4, 3.2, green); gables(-7.65, 7.65, -7.8, 7.8, 20.1, 5);
+  const arm = R(-4.5, 4.5, 7.8, 15.1); K.walls(G, arm, 0, 20, high); K.cornice(G, arm, 20.1, white, 0.5, 0.6); K.gable(G, -4.7, 4.7, 7.8, 14.8, 20.1, 3.4, green, st); kok(0, 20.1, 15.1, 0, 9);
+  const ap = turned(pts([[-4.8, -7.8], [-4.6, -9.2], [-3.6, -10.8], [-2.7, -11.9], [-1.1, -12.7], [0.3, -12.7], [2.2, -12.6], [3.1, -11.6], [4.1, -10.2], [4.6, -8.9], [4.6, -7.8]])); K.walls(G, ap, 0, 18, high); K.cornice(G, ap, 18.1, white, 0.4, 0.5); K.hip(G, ap, 18.1, 3, 3, green);
+  /* drums, onion domes and the crosses with their slanting foot bar */
+  const cross = (x, y, z, h) => { box(G, h * 0.055, h, h * 0.055, gold, x, y, z); box(G, h * 0.5, h * 0.055, h * 0.055, gold, x, y + h * 0.66, z); box(G, h * 0.24, h * 0.05, h * 0.05, gold, x, y + h * 0.84, z); beam(G, [x - h * 0.17, y + h * 0.36, z], [x + h * 0.17, y + h * 0.26, z], h * 0.028, gold, 5); };
+  const onion = (x, y, z, r) => { const pr = [[0.72, 0], [1, 0.34], [1.16, 0.8], [1.1, 1.25], [0.82, 1.7], [0.45, 2.05], [0.18, 2.4], [0.06, 2.75]].map(([a, b]) => [a * r, b * r]); K.lathe(G, pr, gold, x, y, z, 24); for (let i = 0; i < 12; i++) { const a = i / 12 * K.TAU; for (let j = 0; j + 1 < pr.length; j++) beam(G, [x + Math.cos(a) * pr[j][0], y + pr[j][1], z + Math.sin(a) * pr[j][0]], [x + Math.cos(a) * pr[j + 1][0], y + pr[j + 1][1], z + Math.sin(a) * pr[j + 1][0]], 0.05 * r, gold, 4); } K.ball(G, x, y + r * 2.82, z, r * 0.16, gold); cross(x, y + r * 2.9, z, r * 1.7); };
+  const drum = (x, z, r, y0, y1) => { const q = turned(K.reg(16, r, x, z)); K.walls(G, q, y0, y1, K.facade({ B: r * K.TAU / 8, H: y1 - y0, base: c, night: 0.45 }, p => { const m = p.B / 2; p.win(m, (y1 - y0) * 0.24, p.B * 0.3, (y1 - y0) * 0.5, { arch: 0.5, plain: 1, frame: 0.14 }); p.pil(0.12, 0, (y1 - y0) * 0.88, 0.22, 1.14); p.pil(p.B - 0.12, 0, (y1 - y0) * 0.88, 0.22, 1.14); p.R(0, (y1 - y0) * 0.88, p.B, 0.2, '#9c4a36'); p.dentil(y1 - y0 - 0.35, 0.3); })); K.cornice(G, q, y1 + 0.1, white, 0.35, 0.4); for (let i = 0; i < 8; i++) { const a = (i + 0.5) / 8 * K.TAU; kok(x + Math.cos(a) * (r + 0.2), y0, z + Math.sin(a) * (r + 0.2), Math.PI / 2 - a, r * 0.78); } };
+  for (const [x, z] of [[5.35, 5.3], [-5.3, 5.35], [-5.5, -5.5], [5.4, -5.65]]) { drum(x, z, 1.5, 21, 26); K.cap(G, [turned(K.reg(16, 1.55, x, z))], 26, green); onion(x, 26, z, 1.55); }
+  /* the central drum with its tall tent roof */
+  drum(0, 0, 3.5, 22.5, 30.5); K.spire(G, 0, 30.6, 0, 3.8, 8.6, green, 8); for (let i = 0; i < 8; i++) { const a = i / 8 * K.TAU + Math.PI / 8; beam(G, [Math.sin(a) * 3.8, 30.6, Math.cos(a) * 3.8], [0, 39.2, 0], 0.1, gold, 5); kok(Math.sin(a) * 3.6, 30.6, Math.cos(a) * 3.6, a, 1.7); } cyl(G, 0.6, 0.6, 1.2, white, 0, 38.6, 0, 12); onion(0, 39.8, 0, 1.25);
+  /* the little bell dome over the entrance */
+  drum(-0.15, 12.9, 1.6, 21.5, 26); K.cap(G, [turned(K.reg(16, 1.65, -0.15, 12.9))], 26, green); onion(-0.15, 26, 12.9, 1.6);
+  /* entrance: flight of steps and a porch under a tent roof */
+  K.steps(G, 0, 19.2, 9, 8, 0.19, 0.42, white); box(G, 8, 1.6, 4, dark, 0, 0, 17);
+  for (const x of [-3, 3]) for (const z of [15.4, 18.6]) { cyl(G, 0.45, 0.55, 0.5, white, x, 1.6, z, 10); K.lathe(G, [[0.34, 0], [0.52, 0.8], [0.52, 1.2], [0.3, 1.9], [0.36, 2.6], [0.5, 2.9]], white, x, 2.1, z, 12); }
+  for (const [w, z, ry] of [[6.6, 18.95, 0]]) { K.openWall(G, 0, 5, z, w, 2.6, 0.45, [{ x: 0, y: 0.01, w: 4.6, h: 1.9, a: 0.4 }], st, ry); }
+  box(G, 6.8, 0.35, 4.2, white, 0, 7.55, 17); K.spire(G, 0, 7.9, 17, 4.6, 4.6, green, 4, { rot: Math.PI / 4 }); K.ball(G, 0, 12.6, 17, 0.22, gold); cross(0, 12.7, 17, 1.4); for (const x of [-2.2, 0, 2.2]) kok(x, 7.9, 19.1, 0, 2.1);
+  box(G, 2.6, 4.2, 0.15, wood, 0, 1.6, 15.2); box(G, 0.07, 4.2, 0.08, gold, 0, 1.6, 15.3); kok(0, 5.9, 15.4, 0, 3.6);
 };
 }

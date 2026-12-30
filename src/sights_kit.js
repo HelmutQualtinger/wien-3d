@@ -42,6 +42,7 @@ const KIT = (() => {
   const reg = (n, r, x = 0, z = 0, rot = 0, rz = r) => { const o = []; for (let i = 0; i < n; i++) { const a = rot - i / n * TAU; o.push(x + Math.cos(a) * r, z + Math.sin(a) * rz); } return o; };
   function walls(G, ring, y0, y1, m, o = {}) {                                 // the texture covers the whole height; with o.v it keeps its scale and starts v metres up
     const u = m.userData || {}, B = o.B || u.B || 4, H = u.H || y1 - y0, v0 = o.v !== undefined ? o.v / H : 0, v1 = o.v !== undefined ? (o.v + y1 - y0) / H : u.k ? (y1 - y0) / H : 1, pos = [], uv = [], n = ring.length / 2;
+    if (v1 > 1.001 && m.map) m.map.wrapT = THREE.RepeatWrapping;                   // taller than one storey of the texture: it has to repeat, or the top stays bare
     const E = Array.from({ length: n }, (_, i) => { const e = (i + 1) % n, dx = ring[e * 2] - ring[i * 2], dz = ring[e * 2 + 1] - ring[i * 2 + 1]; return { i, e, L: Math.hypot(dx, dz), a: Math.atan2(dz, dx) }; }).filter(q => q.L > 0.02), N = E.length;
     const bend = k => { const d = E[k].a - E[(k + N - 1) % N].a; return Math.abs(Math.atan2(Math.sin(d), Math.cos(d))) > 0.45; };                 // short edges of a curve carry the bays on as one run
     let s0 = 0; while (s0 < N && !bend(s0)) s0++; if (s0 === N) s0 = 0;

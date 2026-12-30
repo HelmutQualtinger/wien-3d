@@ -60,6 +60,29 @@ BUILD.belvo = (G, S, L) => {
   const e = K.rect(-8.2, 8.2, 0, 16.6), ef = K.facade({ B: 5.45, H: 17, base: c, night: 0.6 }, p => { p.win(2.72, 0.3, 3.4, 9.6, { arch: 0.5, key: 1, glass: '#5b5238', frame: 0.4, sill: 0 }); p.pil(0.2, 0, 12.6, 0.9, 1.08); p.pil(5.25, 0, 12.6, 0.9, 1.08); p.band(12.8, 0.8, 1.12); p.win(2.72, 14, 1.6, 1.4, { arch: 0.5 }); p.band(16, 1, 1.13); }); K.prism(G, e, 0, 17, ef, st); K.cornice(G, e, 17.1, st, 0.9, 1); K.vault(G, K.rect(-8, 8, 0, 15.6), 17.2, 6, 3.4, cu, 5);
   { const s = new THREE.Shape(); s.moveTo(-8.6, 0); s.lineTo(8.6, 0); s.lineTo(8.6, 0.8); s.bezierCurveTo(6, 1, 5.6, 4.6, 3, 5); s.lineTo(1.4, 5.2); s.lineTo(0, 6.8); s.lineTo(-1.4, 5.2); s.lineTo(-3, 5); s.bezierCurveTo(-5.6, 4.6, -6, 1, -8.6, 0.8); s.closePath(); put(G, new THREE.ExtrudeGeometry(s, { depth: 0.9, bevelEnabled: false }), st, 0, 17.1, 16); K.ball(G, 0, 20, 17, 1.2, gold, 1.2).scale.z = 0.4; for (const k of [-1, 1]) { K.statue(G, k * 1.7, 17.4, 17.2, 2.6, st, { arm: 0.3 }); K.statue(G, k * 8, 17.9, 16.4, 2.8, st, { arm: 0.2 }); } K.statue(G, 0, 23.8, 16.4, 2.4, st, { wings: true }); }
   for (const x of [-7.4, -2.7, 2.7, 7.4]) { box(G, 1.4, 1.6, 1.4, st, x, 0, 17.3); K.col(G, x, 1.6, 17.3, 11, 0.5, st, 12); } K.steps(G, 0, 17.6, 14, 4, 0.16, 0.42, st);
+  /* the great arched doorways, after photographs. A face is a group looking out along its +z */
+  { const glass = mat(0x1d2226, { rough: 0.25, metal: 0.3, night: 0.9, glow: 0xffc46a }), iron = K.stone(0x2b2e2c, 0.3), plain = K.facade({ B: 4, H: 4.9, base: c, night: 0.3 }, p => p.rustic(0, 4.9, 0.6));
+    const face = (x, z, ry) => { const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry; G.add(g); return g; };
+    const arched = (path, r, hs) => { path.moveTo(-r, 0); path.lineTo(r, 0); path.lineTo(r, hs); path.absarc(0, hs, r, 0, Math.PI, false); path.lineTo(-r, 0); return path; };
+    const portal = (g, x, y, w, hs) => { const r = w / 2;                       // glazed arch with iron fan, moulded stone surround and keystone
+      put(g, new THREE.ShapeGeometry(arched(new THREE.Shape(), r, hs), 16), glass, x, y, 0.12);
+      const ring = arched(new THREE.Shape(), r + 0.34, hs); ring.holes.push(arched(new THREE.Path(), r, hs));
+      put(g, new THREE.ExtrudeGeometry(ring, { depth: 0.3, bevelEnabled: false, curveSegments: 16 }), st, x, y, 0.04);
+      for (let i = 1; i < 4; i++) box(g, 0.07, hs, 0.06, iron, x - r + i * w / 4, y, 0.16);
+      for (let h = 0.9; h < hs; h += 0.9) box(g, w, 0.06, 0.06, iron, x, y + h, 0.16); box(g, w, 0.14, 0.08, iron, x, y + hs - 0.07, 0.16);
+      for (let i = 1; i < 6; i++) { const a = i * Math.PI / 6; beam(g, [x, y + hs, 0.17], [x + Math.cos(a) * r, y + hs + Math.sin(a) * r, 0.17], 0.035, iron, 4); }
+      put(g, new THREE.TorusGeometry(r * 0.55, 0.035, 4, 14, Math.PI), iron, x, y + hs, 0.17);
+      box(g, 0.45, 0.7, 0.3, st, x, y + hs + r - 0.05, 0.22); };
+    const balcony = (g, w) => { box(g, w, 0.25, 1, st, 0, 4.95, 0.45); for (let x = -w / 2 + 0.2; x <= w / 2 - 0.15; x += 0.42) box(g, 0.14, 0.7, 0.14, st, x, 5.2, 0.88); box(g, w, 0.16, 0.22, st, 0, 5.9, 0.88); };
+    const ground = (g, w) => put(g, new THREE.PlaneGeometry(w, 4.9), plain, 0, 2.45, 0.03);
+    /* garden side: three doors between paired columns in the middle, one in each slanting side and in each corner pavilion */
+    const mid3 = face(-0.4, -17.4, Math.PI); ground(mid3, 16.2); for (const x of [-4.9, 0, 4.9]) { portal(mid3, x, 0, 3, 3.1); portal(mid3, x, 6, 2.2, 3); }
+    for (const x of [-2.75, -2.15, 2.15, 2.75, -7.3, 7.3]) K.col(mid3, x, 0, 0.6, 4.95, 0.24, st, 10); balcony(mid3, 16);
+    for (const [x, z, ry, w] of [[9.35, -14.65, 2.11, 6.3], [-9.95, -14.7, -2.06, 6.1]]) { const g = face(x, z, ry); ground(g, w); portal(g, 0, 0, 2.8, 3.1); portal(g, 0, 6, 2.1, 3); }
+    for (const [x, z] of [[55.15, -17.9], [-55.45, -17.4]]) { const g = face(x, z, Math.PI); ground(g, 3.9); portal(g, 0, 0, 2.6, 3.1); for (const k of [-1, 1]) K.col(g, k * 1.8, 0, 0.55, 4.95, 0.24, st, 10); balcony(g, 4.4); }
+    /* pond side: the three carriage arches of the entrance pavilion, one more on each of its flanks, oval windows above */
+    const front = face(0, 16.6, 0); for (const x of [-5.1, 0, 5.1]) { portal(front, x, 0.6, 3.4, 7.2); const o = put(front, new THREE.CircleGeometry(0.75, 20), glass, x, 11.4, 0.16); o.scale.x = 1.35; const t = put(front, new THREE.TorusGeometry(0.8, 0.14, 6, 24), st, x, 11.4, 0.18); t.scale.x = 1.35; }
+    for (const k of [-1, 1]) { const g = face(k * 8.22, 13.65, k * Math.PI / 2); put(g, new THREE.PlaneGeometry(5.9, 11), st, 0, 5.5, 0.03); portal(g, 0, 0.6, 3.4, 7.2); } }
   /* gates and lamps by the pond, statues on its rim */
   const gy = (x, z) => K.ground(L, S, x, z); for (const k of [-1, 1]) for (const x of [20, 34, 48]) if (K.laneDist(L, k * x, 52) > 5) { const y = gy(k * x, 52); box(G, 1.3, 1.3, 1.3, st, k * x, y, 52); K.statue(G, k * x, y + 1.3, 52, 2.6, st, { arm: 0.3, ry: Math.PI }); }
   /* baroque garden between the two palaces: sphinxes, vases, box broderie, cones of yew, cascade */

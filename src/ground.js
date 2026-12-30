@@ -2,10 +2,27 @@
 const REINDL = { x: -400, u: 2171, a: [0.829, 0.559], h: 11.2, r: 25.5, ramp: [-400, 2251, -462, 2340, 4.2],
   inside(x, u, m = 0) { const seg = (ax, au, bx, bu) => { const dx = bx - ax, du = bu - au, t = Math.max(0, Math.min(1, ((x - ax) * dx + (u - au) * du) / (dx * dx + du * du))); return Math.hypot(x - ax - dx * t, u - au - du * t); };
     const [cx, cu] = this.a, h = this.h, [ax, au, bx, bu, w] = this.ramp; return seg(this.x - cx * h, this.u - cu * h, this.x + cx * h, this.u + cu * h) < this.r + m || seg(ax, au, bx, bu) < w + m; } };
+/* ---------------- Stadtbahn station Pilgramgasse: the ground is left open over the station cutting and the Wien river (pilgram.js); rectangles in the frame of the sight, metres ---------------- */
+const PILGRAM = { x: -943, u: -262, b: 19, rects: [[-6, 31, -62, 35], [13, 31, 35, 64]] };
 /* the Palmenhaus stands on its terrace against the bastion: the ground under it is kept below its floor (28.6 m) */
 { const B = 232 * Math.PI / 180, c = Math.cos(B), n = Math.sin(B);
   for (let j = 0; j < TER.nu; j++) for (let i = 0; i < TER.nx; i++) { const dx = (TER.x0 + i * TER.step) / 10 + 3, du = (TER.u0 + j * TER.step) / 10 - 1157, x = -dx * c + du * n, z = dx * n + du * c;
     if (x > -88 && x < 48 && z > -19 && z < 10) TER.z[j * TER.nx + i] = Math.min(TER.z[j * TER.nx + i], 282); } }
+/* ---------------- U4 beside the Wien from Pilgramgasse to Kettenbrückengasse: the ground is open over the cutting and the station (wienzeile.js).
+ * TRENCH: pieces of the middle line between the tracks, metres: [x0, u0, x1, u1, half width, is station] ---------------- */
+const TRENCH = (() => {
+  const [A, B] = WZ.t, near = p => { let best = null, d = 1e9; for (let i = 1; i < B.length; i++) { const [ax, au] = B[i - 1], [bx, bu] = B[i], t = Math.max(0, Math.min(1, ((p[0] - ax) * (bx - ax) + (p[1] - au) * (bu - au)) / ((bx - ax) ** 2 + (bu - au) ** 2 || 1))), x = ax + (bx - ax) * t, u = au + (bu - au) * t, e = Math.hypot(p[0] - x, p[1] - u); if (e < d) { d = e; best = [x, u]; } } return [best, d]; };
+  const P = [], out = [];
+  for (let i = 1; i < A.length; i++) { const [ax, au] = A[i - 1], [bx, bu] = A[i], n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bu - au) / 3)); for (let k = 0; k < n; k++) { const p = [ax + (bx - ax) * k / n, au + (bu - au) * k / n], [q, d] = near(p); P.push([(p[0] + q[0]) / 2, (p[1] + q[1]) / 2, d]); } }
+  const kind = ([x, u]) => u > -155 && u < 161 ? 0 : x > -737 && x < -610 && u > 200 ? 1 : -1;
+  for (let i = 0; i < P.length;) { const k = kind(P[i]); if (k < 0) { i++; continue; } let j = i; while (j + 1 < P.length && kind(P[j + 1]) === k && Math.hypot(P[j + 1][0] - P[i][0], P[j + 1][1] - P[i][1]) < 11) j++;
+    const e = Math.min(P.length - 1, kind(P[j + 1] || [0, 0]) === k ? j + 1 : j); if (e > i) out.push([P[i][0], P[i][1], P[e][0], P[e][1], k ? 7.4 : P[i][2] / 2 + 2.3, k]); i = e > j ? e : j + 1; }
+  return out; })();
+const inTrench = (x, u, m = 0) => TRENCH.some(([ax, au, bx, bu, w]) => { const l = Math.hypot(bx - ax, bu - au), t = ((x - ax) * (bx - ax) + (u - au) * (bu - au)) / l; return t > -m - 0.3 && t < l + m + 0.3 && Math.abs((x - ax) * (bu - au) - (u - au) * (bx - ax)) / l < w + m; });
+/* around the station Pilgramgasse the ground is levelled to the bridge (20 m), fading out over 40 m: the height data there jumps at the river */
+{ const b = PILGRAM.b * Math.PI / 180, c = Math.cos(b), n = Math.sin(b);
+  for (let j = 0; j < TER.nu; j++) for (let i = 0; i < TER.nx; i++) { const dx = (TER.x0 + i * TER.step) / 10 - PILGRAM.x, du = (TER.u0 + j * TER.step) / 10 - PILGRAM.u, x = -dx * c + du * n, z = dx * n + du * c;
+    const t = Math.min(1, Math.max(0, -60 - x, x - 70, -90 - z, z - 110) / 40), k = j * TER.nx + i; if (t < 1) TER.z[k] = 200 + (TER.z[k] - 200) * t; } }
 /* ---------------- Ground: terrain grid (10 m) with a painted map of parks, paths, squares and pavements; a coarse skirt and the hills of the Vienna Woods outside ---------------- */
 {
   const nx = TER.nx, nu = TER.nu, X0 = TER.x0, U0 = TER.u0, WX = (nx - 1) * TER.step, WU = (nu - 1) * TER.step;

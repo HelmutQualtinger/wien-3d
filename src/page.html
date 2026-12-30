@@ -650,7 +650,14 @@ function cityShader(mat, kind) {
       sh.fragmentShader = sh.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
         { vec2 q = vec2(vCityP.x, uMidU - vCityP.z) * 100.0, d = q - vec2(${f(R.x)}, ${f(R.u)}), ax = vec2(${f(R.a[0])}, ${f(R.a[1])}); float s = clamp(dot(d, ax), ${f(-R.h)}, ${f(R.h)});
           vec2 p0 = vec2(${f(ax)}, ${f(au)}), e = vec2(${f(bx)}, ${f(bu)}) - p0, r = q - p0; float t = clamp(dot(r, e) / dot(e, e), 0.0, 1.0);
-          if (length(d - ax * s) < ${f(R.r)} || length(r - e * t) < ${f(w)}) discard; }`); }
+          if (length(d - ax * s) < ${f(R.r)} || length(r - e * t) < ${f(w)}) discard; }`);
+      sh.fragmentShader = sh.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+        { vec2 q = vec2(vCityP.x, uMidU - vCityP.z) * 100.0; if (q.x > -1000.0 && q.x < -580.0 && q.y > -180.0 && q.y < 290.0) {
+          ${TRENCH.map(([ax, au, bx, bu, w]) => { const l = Math.hypot(bx - ax, bu - au), dx = (bx - ax) / l, du = (bu - au) / l; return `{ vec2 d = q - vec2(${f(ax)}, ${f(au)}); float t = dot(d, vec2(${f(dx)}, ${f(du)})); if (t > -0.3 && t < ${f(l + 0.3)} && abs(d.x * ${f(du)} - d.y * ${f(dx)}) < ${f(w)}) discard; }`; }).join('\n          ')} } }`);
+      const Q = PILGRAM, b = Q.b * Math.PI / 180;      // and over the cutting of the station Pilgramgasse
+      sh.fragmentShader = sh.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+        { vec2 d = vec2(vCityP.x, uMidU - vCityP.z) * 100.0 - vec2(${f(Q.x)}, ${f(Q.u)}); float lx = -d.x * ${f(Math.cos(b))} + d.y * ${f(Math.sin(b))}, lz = d.x * ${f(Math.sin(b))} + d.y * ${f(Math.cos(b))};
+          if (${Q.rects.map(([x0, x1, z0, z1]) => `(lx > ${f(x0)} && lx < ${f(x1)} && lz > ${f(z0)} && lz < ${f(z1)})`).join(' || ')}) discard; }`); }
     const base = { ground: `{ float d = distance(vCityP, cameraPosition), n1 = texture2D(uNoise, vCityP.xz * 0.045).r, n2 = texture2D(uNoise, mat2(0.6, 0.8, -0.8, 0.6) * vCityP.xz * 0.37 + 0.3).r, n3 = 0.5 * (texture2D(uNoise, mat2(0.8, 0.6, -0.6, 0.8) * vCityP.xz * 3.1).r + texture2D(uNoise, mat2(0.28, 0.96, -0.96, 0.28) * vCityP.xz * 7.7).r);
             float k = 1.0 + (n1 - 0.5) * 0.42 * smoothstep(220.0, 50.0, d) + (n2 - 0.5) * 0.30 * smoothstep(70.0, 12.0, d) + (n3 - 0.5) * 0.34 * smoothstep(9.0, 1.0, d); diffuseColor.rgb *= k * mix(vec3(1.03, 0.97, 0.90), vec3(0.97, 1.0, 1.02), n1); }`,
       road: `{ float d = distance(vCityP, cameraPosition), n1 = texture2D(uNoise, vCityP.xz * 1.3).r, n3 = texture2D(uNoise, vCityP.xz * 17.0).r;
@@ -2609,6 +2616,7 @@ const STATIONS = { oe1: 'https://orf-live.ors-shoutcast.at/oe1-q2a', wien: 'http
 /* ---------------- Sound effects (Web Audio, synthesised; starts after the first click or key press) ---------------- */
 const SFX = (() => {
   let ctx = null, master = null, noiseBuf = null; const loops = {};
+  let tSplash = 0, tPlip = 0, tBlip = 0;
   let loudUntil = 0, hoofUntil = 0, level = 1;                    // the radio is never stopped for an effect, only turned down while one is heard: a little for the hooves (they hardly pause), more for the loud ones
   const duck = sec => { loudUntil = Math.max(loudUntil, ctx.currentTime + sec); };
   const on = () => { const c = document.getElementById('optSound'); return !c || c.checked; };
@@ -2682,10 +2690,14 @@ const SFX = (() => {
     if (ctx.state === 'suspended') ctx.resume();
     const vl = ok && (inView(wp.laser) || (wp.laserPts || []).some(inView)) ? vol(wp.laser, k_range.laser) : 0, RL = FX3.rocket ? FX3.rocket.L || 0 : 0, vr0 = ok && inView(wp.rocket) ? vol(wp.rocket, k_range.rocket) : 0, vr = ok && RL > 0 ? Math.max(vr0, vol(wp.rocket, 40)) : vr0, tt = ctx.currentTime;
     loops.laser.gain.setTargetAtTime(0.1 * vl, tt, 0.2); loops.rocket.gain.setTargetAtTime(0.5 * vr * (1 + 7 * RL), tt, 0.3); loops.rocketF.frequency.setTargetAtTime(160 + 1400 * RL, tt, 0.3);       // launch: the rumble swells to a roar
-    const vj = ok && inView(wp.jet) ? vol(wp.jet, k_range.jet) : 0; loops.jet.gain.setTargetAtTime(0.3 * vj, tt, 0.3);
+    const vj = ok && wp.jet && (inView(wp.jet) || camera.position.distanceTo(wp.jet) < 0.9) ? vol(wp.jet, k_range.jet) : 0; loops.jet.gain      /* close to the basin it is heard without looking at it */
+      .setTargetAtTime(0.3 * vj, tt, 0.3);
     if (Math.max(vl, vr, vj) > 0.08) duck(0.6);
     { const want = !ok || ctx.state !== 'running' ? 1 : tt < loudUntil ? 0.4 : tt < hoofUntil ? 0.75 : 1; level += (want - level) * (want < level ? 0.15 : 0.03); RIDE.radioLevel(level); }      // down fast, back up slowly
-    if (vj > 0.02 && t > tSplash) { tSplash = t + 0.08 + Math.random() * 0.3; noise(tt, 0.25 + Math.random() * 0.3, 2500 + Math.random() * 2500, 0.35 * vj, 'bandpass'); }      // splashes
+    if (vj > 0.02 && t > tSplash) { tSplash = t + 0.08 + Math.random() * 0.3; noise(tt, 0.25 + Math.random() * 0.3, 2500 + Math.random() * 2500, 0.45 * vj, 'bandpass'); }      // splashes
+    if (vj > 0.02 && t > tPlip) { tPlip = t + 0.03 + Math.random() * 0.11;                                                     // single drops falling into the basin: the babble
+      const o = ctx.createOscillator(), g = ctx.createGain(), f0 = 500 + Math.random() * 1300; o.type = 'sine'; o.frequency.setValueAtTime(f0, tt); o.frequency.exponentialRampToValueAtTime(f0 * 2.1, tt + 0.05);
+      env(g, tt, 0.004, (0.05 + Math.random() * 0.1) * vj, 0.06); o.connect(g); g.connect(master); o.start(tt); o.stop(tt + 0.09); }
     if (ok && vl > 0.02 && t > tBlip) { tBlip = t + 0.25 + Math.random() * 0.6;                                                  // laser blips
       const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'square'; o.frequency.setValueAtTime(1800 + Math.random() * 1500, tt); o.frequency.exponentialRampToValueAtTime(300, tt + 0.18);
       env(g, tt, 0.005, 0.05 * vl, 0.18); o.connect(g); g.connect(master); o.start(tt); o.stop(tt + 0.25); }

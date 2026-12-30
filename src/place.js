@@ -11,6 +11,10 @@
   DATA.sites.rupr = { x: 550, u: 1943, y: 21.5, b: 305, out: [[[-7, 14, 7, 14, 7, -10, -1, -14, -7, -12]]], parts: [] };
   DATA.sites.rotunda = { x: 882.65, u: 1601.5, y: 18.6, b: 309, out: [[[-13, 0, 13, 0, 12, -55, 3, -59, -12, -55]]], parts: [] };
   DATA.sites.jesu = { x: 780.6, u: 1604.45, y: 19, b: 209.6, out: [[[-14, 0, 14, 0, 14, -42, 6, -55, -13, -55]]], parts: [] };
+  DATA.sites.nikolai = { x: 1339.1, u: 327.8, y: 22.4, b: 272.7, out: [[[-12, -12, -3, -17, 1, -17, 8, -12, 12, -12, 12, 15, -12, 15]]], parts: [] };
+  DATA.sites.kettb = { x: -601, u: 255, y: (terrainY(-6.01, 2.55) - 0.2) * 100, b: 73, out: [], parts: [] };
+  DATA.sites.wagnerh = { x: -563, u: 328, y: (terrainY(-5.63, 3.27) - 0.2) * 100, b: 164, out: [], parts: [] };
+  DATA.sites.pilgram = { x: PILGRAM.x, u: PILGRAM.u, y: 20, b: PILGRAM.b, out: [], parts: [] };
   DATA.sites.synag = { x: 578.9, u: 1910.6, y: 18.0, b: 0, out: [], parts: [] };
   DATA.sites.leop = { x: -193.8, u: 1449.9, y: 25.4, b: 228, out: [[dmToSite(5069, -193.8, 1449.9, 228)]], parts: [], gate: dmToSite(4892, -193.8, 1449.9, 228) };
   DATA.sites.fest = { x: -125.0, u: 1327.0, y: 25.4, b: 228, out: [[dmToSite(4884, -125.0, 1327.0, 228)]], parts: [] };
