@@ -171,7 +171,7 @@
     <label><input type="checkbox" id="optTraffic" checked> Traffic (trams, fiakers, cars)</label>
     <label><input type="checkbox" id="optSound" checked> Sound effects (fountain, fireworks, hooves)</label>
     <label><input type="checkbox" id="optRadio" checked> Radio</label>
-    <label style="padding-left:22px"><select id="optStation" aria-label="Radio station"><option value="oe1">ORF Ö1</option><option value="wien">ORF Radio Wien</option><option value="oe3">ORF Hitradio Ö3</option><option value="falco">Falco Radio (laut.fm)</option></select></label>
+    <label style="padding-left:22px"><select id="optStation" aria-label="Radio station"><option value="af">AUSTRIA FIRST (FPÖ)</option><option value="oe1">ORF Ö1</option><option value="wien">ORF Radio Wien</option><option value="oe3">ORF Hitradio Ö3</option><option value="falco">Falco Radio (laut.fm)</option></select></label>
     <label><input type="checkbox" id="optPanther" checked> Lipizzaner follow the rider (ride)</label>
     <label><input type="checkbox" id="optFisheye"> Fisheye lens (magnified centre, compressed edges, about 90&deg;)</label>
   </fieldset>
@@ -2393,13 +2393,13 @@ const RIDE = (() => {
 
   /* ---- start / stop ---- */
   /* Radio: a public internet radio stream played by the page itself (https only, as the page is) */
-const STATIONS = { oe1: 'https://orf-live.ors-shoutcast.at/oe1-q2a', wien: 'https://orf-live.ors-shoutcast.at/wie-q2a', oe3: 'https://orf-live.ors-shoutcast.at/oe3-q2a', falco: 'https://falco-efgu.stream.laut.fm/falco-efgu' };
+const STATIONS = { af: 'https://stream.rcs.revma.com/3zudpqfxh0cwv', oe1: 'https://orf-live.ors-shoutcast.at/oe1-q2a', wien: 'https://orf-live.ors-shoutcast.at/wie-q2a', oe3: 'https://orf-live.ors-shoutcast.at/oe3-q2a', falco: 'https://falco-efgu.stream.laut.fm/falco-efgu' };
   const player = new Audio(); player.preload = 'none';
   let wanted = false;                                                        // the radio should be playing
   function radio(play) {
     wanted = play;
     if (!play) { player.pause(); player.removeAttribute('src'); player.load(); return; }      // drop the connection: a live stream would go on loading
-    const url = STATIONS[$('optStation').value] || STATIONS.oe1;
+    const url = STATIONS[$('optStation').value] || STATIONS.af;
     if (player.src !== url) player.src = url;
     player.play().catch(e => { if (wanted && e.name === 'NotAllowedError') $('rdState').textContent = tr('The browser blocked the sound: tap or click the page once.');
       else if (wanted && e.name !== 'AbortError') $('rdState').textContent = tr('The radio station cannot be played: choose another one.'); });
