@@ -66,13 +66,13 @@ const FX3 = (() => { try {
       /* each line is set in the calligraphic font, its strokes filled in their full width (the hairlines kept by the thinned path of the pen) and lit from left to right, the first line on top, one line after the other */
       function writeSky(lines) {
         const m = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ size: 0.045, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, map: sparkTex })); m.frustumCulled = false; grp.add(m);
-        const FS = 170, PITCH = 160, TIPS = 24, TRAIL = 90, RISE = 2, shade = new THREE.Color(), eye = new THREE.Vector3(); let P = null, R = [], H = Y + 2.6, WRITE = 0, K = 0.005, t0 = null, burst = false, last = -1;
+        const FS = 170, PITCH = 160, TIPS = 24, TRAIL = 90, RISE = 2, shade = new THREE.Color(), eye = new THREE.Vector3(); let span = 0, P = null, R = [], H = Y + 2.6, WRITE = 0, K = 0.005, t0 = null, burst = false, last = -1;
         Promise.all(SLOGAN_FONT.map(([src, unicodeRange]) => new FontFace('WienScript', 'url(' + src + ')', { unicodeRange }).load())).then(fonts => {
           fonts.forEach(f => document.fonts.add(f));
           const c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true }), font = FS + "px WienScript, cursive";
           g.font = font; const widths = lines.map(l => Math.ceil(g.measureText(l).width)), wide = Math.max(...widths, 1);
           K = Math.min(0.0052, 6.4 / wide, 3.4 / (PITCH * lines.length));                    // scene units per canvas pixel
-          const total = PITCH * lines.length * K; H = Y + 1.7 + total / 2;
+          const total = PITCH * lines.length * K; H = Y + 1.7 + total / 2; span = wide * K;
           const all = [], rockets = []; let start = 0;
           lines.forEach((line, li) => {
             const W = widths[li] + 80, Hc = 320; c.width = W; c.height = Hc; g.font = font; g.fillStyle = '#fff'; g.textBaseline = 'alphabetic'; g.fillText(line, 40, 205);
@@ -97,8 +97,18 @@ const FX3 = (() => { try {
           });
           WRITE = start; R = rockets; const N = all.length + TIPS + rockets.length * TRAIL;
           m.geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3), 3)); m.geometry.setAttribute('color', new THREE.BufferAttribute(new Float32Array(N * 3), 3)); P = all;
+          if (window.__wien) look(); else fit();
         }).catch(e => console.warn('slogan writing failed', e));
-        return { m, step(t, gn) {
+        /* a narrow screen (a phone held upright): the sight steps back until the whole text is in the picture */
+        const byUrl = new URLSearchParams(location.search).get('sight') === 'fireworks';
+        const fit = () => { const T = SIGHT_TARGETS.fireworks; if (!T || !span) return;
+          const need = span / 2 * 1.12 / (Math.tan(camera.fov * Math.PI / 360) * camera.aspect) / 0.9;
+          T.dist = Math.max(7, need); T.pos.copy(content.localToWorld(P3(need > 7 ? H : Y + out.fire.aim))); out.fire.hear = T.dist; };
+        const P3 = y => new THREE.Vector3(X, y, -U), look = () => { fit(); if (byUrl) flyToSight(SIGHT_TARGETS.fireworks, 0); };
+        let tall = window.innerHeight > window.innerWidth;
+        window.addEventListener('wienstart', look);
+        window.addEventListener('resize', () => { const now = window.innerHeight > window.innerWidth; if (now !== tall && window.__wien) { tall = now; setTimeout(look, 100); } });      // the phone was turned
+        return { m, fit, step(t, gn) {
           if (!P) return;
           if (t0 === null || t - last > 1) { t0 = t; burst = false; } last = t;
           const HOLD = 8, END = 3.5; let a = t - t0; if (a > RISE + WRITE + HOLD + END + 1.5) { t0 = t; a = 0; burst = false; }
@@ -125,7 +135,7 @@ const FX3 = (() => { try {
           pos.needsUpdate = col.needsUpdate = true;
         } };
       }
-      out.fire = { x: X, u: U, y: Y, aim: 1.8 + Math.max(0, slogan.length - 2) * 0.5, step(t) {   // the camera looks higher for a long text
+      out.fire = { x: X, u: U, y: Y, aim: 1.8 + Math.max(0, slogan.length - 2) * 0.5, fit: sky.fit, step(t) {   // the camera looks higher for a long text
         pts.visible = sky.m.visible = window.__started === true && (night() > 0.3 || RIDE.finished);      // not before Start, so nothing is missed if (!pts.visible) return;
         const gn = 1.0 + 0.4 * night(), TL = 2.2, TE = 5.0;
         slots.forEach((s, si) => {
@@ -156,6 +166,6 @@ for (const [id, label, k, dist] of [['sight_fireworks', 'Fireworks (Rathausplatz
   if (!FX3[k]) continue;
   const b = document.createElement('button'); b.id = id; b.textContent = label;
   scene.updateMatrixWorld(true); const F = FX3[k], to = SIGHT_TARGETS.fireworks = { pos: content.localToWorld(P(F.x, F.u, F.y + F.aim)), dist, from: SIGHT_TARGETS.rath && SIGHT_TARGETS.rath.from, el: 0.06 };      // also ?sight=fireworks
-  b.addEventListener('click', () => flyToSight(to));
+  b.addEventListener('click', () => { if (F.fit) F.fit(); flyToSight(to); });
   document.getElementById('sightList').appendChild(b);
 }

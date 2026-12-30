@@ -2687,7 +2687,7 @@ const SFX = (() => {
   const stepWaltz = (ok, level) => {
     const F = FX3.fire, seen = F && (TRAFFIC_GLOW.value > 0.3 || RIDE.finished);                                 // the same rule as for the fireworks themselves
     const d = seen ? camera.position.distanceTo(wp.fire || (wp.fire = content.localToWorld(P(F.x, F.u, F.y + 0.8)))) : 1e9;
-    waltzWanted = ok && d < (waltzWanted ? 15 : 13);
+    waltzWanted = ok && d < Math.max(13, 1.15 * (F && F.hear || 0)) + (waltzWanted ? 2 : 0);      // farther when a narrow screen made the view step back
     if (waltzWanted && !waltzAsked) { waltzAsked = true;                                                          // fetched only when first needed, whole: not every server can seek in it
       fetch('donauwalzer.mp3').then(r => { if (!r.ok) throw r.status; return r.blob(); }).then(b => { waltz.src = URL.createObjectURL(b); playWaltz(); }).catch(e => console.warn('waltz missing', e)); }
     if (!waltzWanted) { if (!waltz.paused) waltz.pause(); return false; }
