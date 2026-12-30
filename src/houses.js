@@ -177,8 +177,9 @@ const HOUSE_STATS = {}, FRESCO_WALLS = [];          // street walls near the Nas
       else lift(1, 0, top, top + rh);
     } else H.flat(rings, top, st === 0 ? wall : tmp.copy(METAL[2]).lerp(WHITE, 0.25).clone(), code(L.gravel), j);
   }
-  const SKIP_B = new Set([4884, 4886, 4890, 4891, 4892, 4903, 5020, 5021, 5022, 5023, 5066, 5069, 2391, 4861, 5067, 5068, 5220]);       // replaced by custom Hofburg wings in sights_hofburg.js; 2391: platform roof of the Jonas-Reindl (reindl.js); 4861: Palmenhaus (sights_burggarten.js); 5067, 5068, 5220: Corps de Logis (sights_hofburg.js)
+  const SKIP_B = new Set([4884, 4886, 4890, 4891, 4892, 4903, 5020, 5021, 5022, 5023, 5066, 5069, 2391, 4861, 5067, 5068, 5220, 917, 4894, 4895, 4921, 4922, 4924, 4925, 4926, 4927, 4928, 4929, 4930, 4931, 1061, 5113, 9, 4917, 4918, 4919, 5026, 4654, 5057, 5058, 5136, 5137, 5138, 5140, 5141, 5142, 5143, 5144, 5145, 5146, 5147, 5131, 5132, 5133, 5134, 5135]);       // replaced by custom Hofburg wings in sights_hofburg.js; 2391: platform roof of the Jonas-Reindl (reindl.js); 4861: Palmenhaus (sights_burggarten.js); 5067, 5068, 5220: Corps de Logis (sights_hofburg.js); 917, 4924-4930: Michaelerkirche, 4894, 4895, 4921, 4922, 4931: Minoritenkirche (sights_kirchen.js); 1061, 5113: Haas-Haus, 9, 4917-4919, 5026: Peterskirche, 4654, 5057, 5058: Ruprechtskirche, 5136-5147: Dominikanerkirche, 5131-5135: Jesuitenkirche (sights_innen.js)
   { const b = DATA.b[787] = DATA.b[787].slice(), w = b[7][0]; b[1] = 200; b[7] = [w.slice(0, 2) + '1' + w.slice(3)]; }      // Stadttempel: the street wing (front and roof) is modelled in BUILD.synag
+  { const b = DATA.b[4389] = DATA.b[4389].slice(), w = b[7][0]; b[7] = ['0' + w.slice(1), ...b[7].slice(1)]; }      // east of the Stadttempel: this house juts out beyond it, so its west wall is not a party wall
   for (let i = 0; i < DATA.b.length; i++) if (!SKIP_B.has(i)) house(DATA.b[i], true);
   HOUSE_STATS.real = DATA.b.length;
   // beyond the edge of the data: schematic blocks (invented, only as a background)

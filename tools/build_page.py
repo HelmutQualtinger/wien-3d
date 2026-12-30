@@ -6,7 +6,7 @@ rd = lambda p: open(os.path.join(root, p), encoding='utf-8').read()
 page, data = rd('src/page.html'), rd('wien_data.json')
 r = json.loads(data)['route']
 km = sum(math.dist(a, b) for a, b in zip(r, r[1:])) / 10000
-sights = ''.join(rd('src/' + f) for f in ('sights_kit.js', 'figures.js', 'tack.js', 'sights_ring.js', 'sights_church.js', 'sights_hofburg.js', 'sights_belvedere.js', 'sights_more.js', 'sights_burggarten.js', 'reindl.js') if os.path.exists(os.path.join(root, 'src', f)))
+sights = ''.join(rd('src/' + f) for f in ('sights_kit.js', 'figures.js', 'tack.js', 'sights_ring.js', 'sights_church.js', 'sights_hofburg.js', 'sights_belvedere.js', 'sights_more.js', 'sights_burggarten.js', 'sights_kirchen.js', 'sights_innen.js', 'reindl.js') if os.path.exists(os.path.join(root, 'src', f)))
 for mark, text in {'GROUND': rd('src/ground.js'), 'LANDMARKS': rd('src/sights_list.js'), 'HOUSES': rd('src/houses.js') + rd('src/frescoes.js'), 'NATURE': rd('src/nature.js'), 'BRIDGES': rd('src/bridges.js'), 'SHIPS': rd('src/ships.js'), 'SIGHTS': sights, 'PLACE': rd('src/place.js'),
                    'LIGHT': rd('src/light.js'), 'LABELS': rd('src/labels.js'), 'FX': rd('src/fx.js'), 'TRAMS': rd('src/trams.js'), 'DATA': data.replace('<', '\\u003c')}.items():
     assert page.count('/*@@%s@@*/' % mark) == 1, mark

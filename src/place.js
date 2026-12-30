@@ -4,6 +4,13 @@
   DATA.sites.palmen = { x: -3, u: 1157, y: 28.6, b: 232, out: [], parts: [] };
   DATA.sites.mozart = { x: -166.1, u: 1065.2, y: 27.7, b: 214, out: [], parts: [] };
   DATA.sites.corps = { x: -245, u: 1157, y: 26.9, b: 318, out: [DATA.b[5220][0].map((_, k) => dmToSite(5220, -245, 1157, 318, k))], parts: [] };
+  DATA.sites.michk = { x: 2.0, u: 1503, y: 23.4, b: 285, out: [[dmToSite(917, 2.0, 1503, 285)]], parts: [] };
+  DATA.sites.minor = { x: -256, u: 1676, y: 23.8, b: 294, out: [[[-18, 1, 17, 1, 22, -5, 22, -38, 16, -47, -15, -46, -21, -38, -20, -2]]], parts: [] };
+  DATA.sites.haas = { x: 338, u: 1540, y: 21.2, b: 150, out: [[[7, -14, 17, 3, 12, 13, -10, 11, -27, 0, -19, -10, -10, -13]]], parts: [] };
+  DATA.sites.peter = { x: 220.2, u: 1659.3, y: 22.3, b: 228, out: [[[-12, 21, 11, 21, 15, 1, 12, -22, 0, -29, -12, -22, -14, 1]]], parts: [] };
+  DATA.sites.rupr = { x: 550, u: 1943, y: 21.5, b: 305, out: [[[-7, 14, 7, 14, 7, -10, -1, -14, -7, -12]]], parts: [] };
+  DATA.sites.rotunda = { x: 882.65, u: 1601.5, y: 18.6, b: 309, out: [[[-13, 0, 13, 0, 12, -55, 3, -59, -12, -55]]], parts: [] };
+  DATA.sites.jesu = { x: 780.6, u: 1604.45, y: 19, b: 209.6, out: [[[-14, 0, 14, 0, 14, -42, 6, -55, -13, -55]]], parts: [] };
   DATA.sites.synag = { x: 578.9, u: 1910.6, y: 18.0, b: 0, out: [], parts: [] };
   DATA.sites.leop = { x: -193.8, u: 1449.9, y: 25.4, b: 228, out: [[dmToSite(5069, -193.8, 1449.9, 228)]], parts: [], gate: dmToSite(4892, -193.8, 1449.9, 228) };
   DATA.sites.fest = { x: -125.0, u: 1327.0, y: 25.4, b: 228, out: [[dmToSite(4884, -125.0, 1327.0, 228)]], parts: [] };
