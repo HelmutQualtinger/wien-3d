@@ -5451,7 +5451,8 @@ const FX3 = (() => { try {
       const sky = slogan.length ? writeSky(slogan) : logo();
       /* each line is set in the calligraphic font, its strokes filled in their full width (the hairlines kept by the thinned path of the pen) and lit from left to right, the first line on top, one line after the other */
       function writeSky(lines) {
-        const m = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ size: 0.045, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, map: sparkTex })); m.frustumCulled = false; grp.add(m);
+        const m = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ size: 0.062, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, map: sparkTex })); m.frustumCulled = false; grp.add(m);
+        const halo = new THREE.Points(m.geometry, new THREE.PointsMaterial({ size: 0.24, opacity: 0.2, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, map: glowTex })); halo.frustumCulled = false; m.add(halo);      // the dazzle round every spark
         const FS = 170, PITCH = 160, TIPS = 24, TRAIL = 90, RISE = 2, shade = new THREE.Color(), eye = new THREE.Vector3(); let span = 0, P = null, R = [], H = Y + 2.6, WRITE = 0, K = 0.005, t0 = null, burst = false, last = -1;
         Promise.all(SLOGAN_FONT.map(([src, unicodeRange]) => new FontFace('WienScript', 'url(' + src + ')', { unicodeRange }).load())).then(fonts => {
           fonts.forEach(f => document.fonts.add(f));
@@ -5493,6 +5494,11 @@ const FX3 = (() => { try {
         const P3 = y => new THREE.Vector3(X, y, -U), look = () => { fit(); if (byUrl) flyToSight(SIGHT_TARGETS.fireworks, 0); };
         let tall = window.innerHeight > window.innerWidth;
         window.addEventListener('wienstart', look);
+        if (byUrl) window.addEventListener('wienstart', () => {                              // a greeting link: the menus out of the way of the text
+          document.querySelectorAll('.fp:not(.min)').forEach(el => { el.classList.add('min'); const b = el.querySelector('.fpMin'); if (b) b.textContent = '+'; });      // (not remembered)
+          const d = document.getElementById('dock'); d.style.visibility = 'hidden';
+          setTimeout(() => window.addEventListener('pointerdown', () => { d.style.visibility = ''; }, { once: true }), 0);                   // back at the next tap or click
+        });
         window.addEventListener('resize', () => { const now = window.innerHeight > window.innerWidth; if (now !== tall && window.__wien) { tall = now; setTimeout(look, 100); } });      // the phone was turned
         return { m, fit, step(t, gn) {
           if (!P) return;
@@ -5506,8 +5512,8 @@ const FX3 = (() => { try {
           P.forEach((q, i) => {
             const age = e - q.tb; if (age < 0) { put(i, q.u, q.v, 0, 0, 0); return; }
             if (age < 0.12 && !fall) head = q;
-            const hot = Math.max(0, 1 - age / 0.8), f = Math.max(0, 1 - fall / END) * (0.82 + 0.18 * Math.sin(t * 9 + q.r * 40)) * gn * (0.8 + 0.7 * hot);
-            const w = 0.8 * hot; put(i, q.u + (q.r - 0.5) * fall * 0.12, q.v - fall * fall * (0.02 + 0.05 * q.r), f * (q.c[0] + (1 - q.c[0]) * w), f * (q.c[1] + (1 - q.c[1]) * w), f * (q.c[2] + (1 - q.c[2]) * w));
+            const hot = Math.max(0, 1 - age / 0.8), f = Math.max(0, 1 - fall / END) * (0.86 + 0.14 * Math.sin(t * 9 + q.r * 40)) * gn * (1.25 + 0.9 * hot);
+            const w = Math.max(0.8 * hot, 0.12, Math.pow(Math.max(0, Math.sin(t * 3.1 + q.r * 977)), 40)); put(i, q.u + (q.r - 0.5) * fall * 0.12, q.v - fall * fall * (0.02 + 0.05 * q.r), f * (q.c[0] + (1 - q.c[0]) * w), f * (q.c[1] + (1 - q.c[1]) * w), f * (q.c[2] + (1 - q.c[2]) * w));
           });
           for (let k = 0; k < TIPS; k++) {                                                   // sparks spraying from the pen
             if (!head) { put(P.length + k, 0, 0, 0, 0, 0); continue; }
