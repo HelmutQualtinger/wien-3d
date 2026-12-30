@@ -312,12 +312,12 @@
   help.querySelector('.fpClose').addEventListener('click', () => { help.hidden = true; });
   // display and ride settings: restored after the page script has attached its handlers (DOMContentLoaded), URL switches win
   const IDS = ['optShadows', 'optFx', 'optStreets', 'optLabels', 'optTraffic', 'optSound', 'optRadio', 'optStation', 'optPanther', 'optFisheye', 'optNight', 'optFlicker', 'optMessier', 'optPollution', 'skySpeed', 'rdWeight', 'rdPower', 'rdSpread', 'rdResLo', 'rdResHi'];
-  const URLWINS = { optNight: 'night', optFisheye: 'fisheye' }, q = new URLSearchParams(location.search);
+  const URLWINS = { optNight: 'night', optFisheye: 'fisheye', skySpeed: 'speed' }, q = new URLSearchParams(location.search);
   document.addEventListener('DOMContentLoaded', () => {
     for (const id of IDS) {
       const el = document.getElementById(id); if (!el) continue;
       const isBox = el.type === 'checkbox', v = S.inputs[id];
-      if (v !== undefined && !(URLWINS[id] && q.has(URLWINS[id])) && !(id === 'optNight' && q.has('time'))) { if (isBox) el.checked = !!v; else el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); }
+      if (v !== undefined && !(URLWINS[id] && q.has(URLWINS[id])) && !(id === 'optNight' && (q.has('time') || q.has('speed')))) { if (isBox) el.checked = !!v; else el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); }
       el.addEventListener('change', e => { if (!e.isTrusted) return; S.inputs[id] = isBox ? el.checked : el.value; save(); });      // only real user changes are stored, not those made by URL switches
     }
   });
@@ -1941,11 +1941,13 @@ document.getElementById('optFlicker').addEventListener('change', e => { WIN_FLIC
 document.getElementById('optMessier').addEventListener('change', e => { sky.messier = e.target.checked; applySky(); });
 document.getElementById('optPollution').addEventListener('change', e => { sky.lightPollution = e.target.checked; applySky(); });
 document.getElementById('skyTime').value = toNYInput(sky.date);
-{                                                             // URL switches: ?night=1 and optionally &time=2026-12-24T22:30 (Vienna time)
+{                                                             // URL switches: ?night=1 and optionally &time=2026-12-24T22:30 (Vienna time) and &speed=3600 (sky seconds per second)
   const q = new URLSearchParams(location.search), on = v => v !== null && !/^(0|false|off|no)$/i.test(v);
   const t = q.get('time');
   if (t && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(t) && !isNaN(fromNYInput(t))) { sky.userTime = true; sky.date = fromNYInput(t); }
-  if (on(q.get('night')) || (t && !q.has('night'))) {
+  const sp = q.get('speed'), pick = document.getElementById('skySpeed');
+  if ([...pick.options].some(o => o.value === sp)) { pick.value = sp; sky.speed = Number(sp); }
+  if (on(q.get('night')) || ((t || sky.speed) && !q.has('night'))) {
     const cb = document.getElementById('optNight'); cb.checked = true; cb.dispatchEvent(new Event('change'));
   }
 }
