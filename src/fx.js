@@ -65,8 +65,8 @@ const FX3 = (() => { try {
       const sky = slogan.length ? writeSky(slogan) : logo();
       /* each line is set in the calligraphic font, its strokes filled in their full width (the hairlines kept by the thinned path of the pen) and lit from left to right, the first line on top, one line after the other */
       function writeSky(lines) {
-        const m = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ size: 0.062, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, map: sparkTex })); m.frustumCulled = false; grp.add(m);
-        const halo = new THREE.Points(m.geometry, new THREE.PointsMaterial({ size: 0.24, opacity: 0.2, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, map: glowTex })); halo.frustumCulled = false; m.add(halo);      // the dazzle round every spark
+        const m = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ size: 0.058, vertexColors: true, transparent: true, depthWrite: false, toneMapped: false, map: sparkTex })); m.frustumCulled = false; grp.add(m);      // painted over the sky, not added to it: the colours stay full
+        const halo = new THREE.Points(m.geometry, new THREE.PointsMaterial({ size: 0.2, opacity: 0.09, vertexColors: true, transparent: true, depthWrite: false, toneMapped: false, blending: THREE.AdditiveBlending, map: glowTex })); halo.frustumCulled = false; m.add(halo); m.renderOrder = 20; halo.renderOrder = 21;      // the dazzle round every spark; drawn last, or the night sky would be painted over the letters
         const FS = 170, PITCH = 160, TIPS = 24, TRAIL = 90, RISE = 2, shade = new THREE.Color(), eye = new THREE.Vector3(); let span = 0, P = null, R = [], H = Y + 2.6, WRITE = 0, K = 0.005, t0 = null, burst = false, last = -1;
         Promise.all(SLOGAN_FONT.map(([src, unicodeRange]) => new FontFace('WienScript', 'url(' + src + ')', { unicodeRange }).load())).then(fonts => {
           fonts.forEach(f => document.fonts.add(f));
@@ -91,7 +91,7 @@ const FX3 = (() => { try {
             body.forEach((q, i) => cells.set('b' + i, q));
             const pts = [...cells.values()].sort((a, b) => a[0] - b[0]); if (!pts.length) return;
             const x0 = pts[0][0], x1 = pts[pts.length - 1][0], dur = Math.max(1.2, (x1 - x0) * K / 1.5), oy = ((lines.length - 1) / 2 - li) * PITCH * K;
-            for (const [x, y] of pts) { const along = (x - x0) / Math.max(1, x1 - x0); shade.setHSL((0.98 + li * 0.27 + 0.24 * along) % 1, 1, 0.56);   // every line its own colours
+            for (const [x, y] of pts) { const along = (x - x0) / Math.max(1, x1 - x0); shade.setHSL((0.98 + li * 0.27 + 0.24 * along) % 1, 1, 0.5);   // every line its own colours
               all.push({ u: (x - W / 2) * K, v: oy + (165 - y) * K, c: [shade.r, shade.g, shade.b], tb: start + dur * along, r: Math.random() }); }
             const first = all[all.length - pts.length]; rockets.push({ u: first.u, v: first.v, t: start, c: first.c });   // a rocket climbs to where the line begins
             start += dur + 0.35;
@@ -122,12 +122,13 @@ const FX3 = (() => { try {
           const pos = m.geometry.attributes.position, col = m.geometry.attributes.color, pp = pos.array, cc = col.array, e = a - RISE, fall = Math.max(0, e - WRITE - HOLD);
           if (e >= 0 && !burst) { burst = true; if (sfxHook) sfxHook('burst', X, U, H); }
           let head = null;
-          const put = (i, u, v, r, g, b) => { const o = i * 3; pp[o] = X + dz * u; pp[o + 1] = H + v; pp[o + 2] = -U - dx * u; cc[o] = r; cc[o + 1] = g; cc[o + 2] = b; };
+          const put = (i, u, v, r, g, b) => { const o = i * 3; pp[o] = X + dz * u; pp[o + 1] = r + g + b > 0.02 ? H + v : -1e4; pp[o + 2] = -U - dx * u; cc[o] = r; cc[o + 1] = g; cc[o + 2] = b; };      // an unlit spark is put out of sight
+          const fade = Math.max(0, 1 - fall / END); m.material.opacity = fade; halo.material.opacity = 0.09 * fade;
           P.forEach((q, i) => {
             const age = e - q.tb; if (age < 0) { put(i, q.u, q.v, 0, 0, 0); return; }
             if (age < 0.12 && !fall) head = q;
-            const hot = Math.max(0, 1 - age / 0.8), f = Math.max(0, 1 - fall / END) * (0.86 + 0.14 * Math.sin(t * 9 + q.r * 40)) * gn * (1.25 + 0.9 * hot);
-            const w = Math.max(0.8 * hot, 0.12, Math.pow(Math.max(0, Math.sin(t * 3.1 + q.r * 977)), 40)); put(i, q.u + (q.r - 0.5) * fall * 0.12, q.v - fall * fall * (0.02 + 0.05 * q.r), f * (q.c[0] + (1 - q.c[0]) * w), f * (q.c[1] + (1 - q.c[1]) * w), f * (q.c[2] + (1 - q.c[2]) * w));
+            const hot = Math.max(0, 1 - age / 0.8), f = fade > 0 ? 0.93 + 0.07 * Math.sin(t * 9 + q.r * 40) : 0;
+            const w = Math.max(0.7 * hot, Math.pow(Math.max(0, Math.sin(t * 3.1 + q.r * 977)), 120)); put(i, q.u + (q.r - 0.5) * fall * 0.12, q.v - fall * fall * (0.02 + 0.05 * q.r), f * (q.c[0] + (1 - q.c[0]) * w), f * (q.c[1] + (1 - q.c[1]) * w), f * (q.c[2] + (1 - q.c[2]) * w));
           });
           for (let k = 0; k < TIPS; k++) {                                                   // sparks spraying from the pen
             if (!head) { put(P.length + k, 0, 0, 0, 0, 0); continue; }
