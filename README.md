@@ -40,7 +40,7 @@ Beim Feuerwerk am Rathausplatz erklingt der Donauwalzer (An der schönen blauen 
 - 58 eigene Modelle der Sehenswürdigkeiten auf den OSM-Grundrissen.
 - Donaukanal und offener Wienfluss mit Ufermauern, darüber 19 Brücken und Stege aus den OSM-Daten.
 - Prater: Riesenrad, Praterturm, Wurstelprater mit 94 Fahrgeschäften (24 an den Plätzen aus OpenStreetMap, die Formen frei gestaltet), der Wald an der Hauptallee, Bahnhof Praterstern mit der Bahn nach Norden und die Tegetthoff-Säule.
-- Rundkurs von 19,21 km auf gelber Spur, 159 bis 194 m Seehöhe, steilste 100 m 5,6 %. An der Wienzeile führt er bis zur Station Pilgramgasse (rechte Wienzeile hin, über die Pilgrambrücke, linke Wienzeile zurück). Über die Praterstraße geht es zum Praterstern, die Hauptallee hinunter, durch den Wurstelprater am Praterturm und Riesenrad vorbei und über die Aspernbrücke zurück.
+- Rundkurs von 19,20 km auf gelber Spur, 159 bis 194 m Seehöhe, steilste 100 m 5,6 %. An der Wienzeile führt er bis zur Station Pilgramgasse (rechte Wienzeile hin, über die Pilgrambrücke, linke Wienzeile zurück). Über die Praterstraße geht es zum Praterstern, am Riesenrad und am Praterturm vorbei durch den Wurstelprater, die Hauptallee hinauf zur Tegetthoff-Säule und über die Aspernbrücke zurück.
 
 ## Rennen
 
