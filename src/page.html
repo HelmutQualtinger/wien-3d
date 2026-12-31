@@ -2815,7 +2815,19 @@ const SFX = (() => {
     const o = ctx.createOscillator(), og = ctx.createGain(); o.frequency.setValueAtTime(190 * q, t0); o.frequency.exponentialRampToValueAtTime(75 * q, t0 + 0.06);
     env(og, t0, 0.003, 0.24 * a, 0.075); o.connect(og); og.connect(master); o.start(t0); o.stop(t0 + 0.1);
   };
-  return { clop, step(t) {
+  /* the zeppelin shrinking (down) or swelling again: a warp sweep over the radio, which steps back for it */
+  const warp = down => {
+    if (!ctx || ctx.state !== 'running' || !on()) return;
+    const t0 = ctx.currentTime, D = 1.5, f0 = down ? 1500 : 70, f1 = down ? 70 : 1500, f = ctx.createBiquadFilter(), g = ctx.createGain();
+    f.type = 'lowpass'; f.Q.value = 9; f.frequency.setValueAtTime(f0 * 3, t0); f.frequency.exponentialRampToValueAtTime(f1 * 3, t0 + D);
+    env(g, t0, 0.12, 0.55, D - 0.12); f.connect(g); g.connect(master);
+    for (const detune of [1, 1.012, 0.5]) { const o = ctx.createOscillator(), lfo = ctx.createOscillator(), lg = ctx.createGain(); o.type = 'sawtooth';
+      o.frequency.setValueAtTime(f0 * detune, t0); o.frequency.exponentialRampToValueAtTime(f1 * detune, t0 + D);
+      lfo.frequency.setValueAtTime(down ? 28 : 7, t0); lfo.frequency.exponentialRampToValueAtTime(down ? 7 : 28, t0 + D); lg.gain.value = 180; lfo.connect(lg); lg.connect(o.detune); o.connect(f);
+      o.start(t0); lfo.start(t0); o.stop(t0 + D + 0.1); lfo.stop(t0 + D + 0.1); }
+    noise(t0, D * 0.7, down ? 900 : 2600, 0.22, 'bandpass'); duck(D);
+  };
+  return { warp, clop, step(t) {
     if (!ctx) return; const ok = on(); scene.updateMatrixWorld(false);
     const waltzing = stepWaltz(ok, Math.max(0.7, level));      // the bangs turn it down only a little
     master.gain.setTargetAtTime(RIDE.music || waltzing ? 0.25 : 0.6, ctx.currentTime, 0.4);      // the radio stays in front: while it plays, all effects are turned down
@@ -2958,6 +2970,18 @@ const BLIMP = (() => { try {
       side.text(msg, (side.cols - side.width(msg, size)) / 2, 9.5, size, '#ffffff'); side.show(); }
   };
 
+  /* Passages of the lane with something overhead, measured from the drawn triangles (measure again if the route changes): [x, u of the entrance (m), length (m), free height (m)].
+   * Before each one the ship and its screen shrink until they fit under it, the screen staying 2.6 m above the lane, and they grow again behind it; a warp sound goes with both. */
+  const PASS = [[1010, 244, 12, 5.8], [-59, 1472, 46, 8.0], [-141, 1396, 18, 5.6], [-312, 1245, 18, 7.0]];
+  let spans = null, small = 1, inside = false;
+  const fit = (s, dt) => {
+    if (!spans) { const R0 = RIDE.route; spans = PASS.map(([x, u, len, h]) => { let best = 0, d = 1e9; for (let i = 0; i < R0.RX.length; i++) { const e = (R0.RX[i] - x / 100) ** 2 + (R0.RU[i] - u / 100) ** 2; if (e < d) { d = e; best = i; } }
+      return [best * 2, best * 2 + len, Math.max(0.15, Math.min(0.38, (h - 3) / 14.9))]; }); }
+    let want = 1; for (const [a, b, k] of spans) if (s > a - 35 && s < b + 32) want = Math.min(want, k);
+    if (RIDE.on && (want < 1) !== inside) SFX.warp(want < 1);
+    inside = want < 1; small += (want - small) * (1 - Math.exp(-dt * (want < small ? 3.5 : 1.5))); return small;
+  };
+
   return { info, group: g, step(t, dt) {
     time.value = t % 1000;
     // the towed screen about 45 m ahead of you and the ship ahead of the leader, but never so far that you lose sight of it; without a ride it waits above the start
@@ -2968,12 +2992,14 @@ const BLIMP = (() => { try {
     const hx = at(R0.RX, s + 25) - at(R0.RX, s - 25), hu = at(R0.RU, s + 25) - at(R0.RU, s - 25);
     const over = Math.max(0, s - last * 2) * 0.01, h = Math.hypot(hx, hu) || 1;                        // past the finish it flies straight on
     const bob = 0.004 * Math.sin(t * 0.9);
-    g.position.set(at(R0.RX, s) + hx / h * over, at(R0.RY, s) + bob, -(at(R0.RU, s) + hu / h * over));
+    const k = fit(s, dt), lift = (1 - k) * 0.026;
+    g.scale.setScalar(0.01 * k); lamps.material.size = 0.011 * k;
+    g.position.set(at(R0.RX, s) + hx / h * over, at(R0.RY, s) + bob + lift, -(at(R0.RU, s) + hu / h * over));
     g.rotation.set(0.025 * Math.sin(t * 0.7), Math.atan2(hu, hx), 0);
     // the screen: on the route TOW metres back, facing along it
-    const q = s - TOW, qx = at(R0.RX, q + 8) - at(R0.RX, q - 8), qu = at(R0.RU, q + 8) - at(R0.RU, q - 8), qh = Math.hypot(qx, qu) || 1, qo = Math.max(0, q - last * 2) * 0.01;
+    const q = s - TOW * k, qx = at(R0.RX, q + 8) - at(R0.RX, q - 8), qu = at(R0.RU, q + 8) - at(R0.RU, q - 8), qh = Math.hypot(qx, qu) || 1, qo = Math.max(0, q - last * 2) * 0.01;
     g.updateMatrix(); back.copy(g.matrix).invert();
-    tow.position.set(at(R0.RX, q) + qx / qh * qo, at(R0.RY, q) + bob, -(at(R0.RU, q) + qu / qh * qo)).applyMatrix4(back);
+    tow.position.set(at(R0.RX, q) + qx / qh * qo, at(R0.RY, q) + bob + lift, -(at(R0.RU, q) + qu / qh * qo)).applyMatrix4(back);
     tow.quaternion.copy(g.quaternion).invert().multiply(yawQ.setFromAxisAngle(up, Math.atan2(qu, qx))); tow.updateMatrix(); rig();
     frame.forEach((i, n) => { end.copy(framePos[n]).applyMatrix4(tow.matrix); lampGeo.attributes.position.setXYZ(i, end.x, end.y, end.z); }); lampGeo.attributes.position.needsUpdate = true;
     const beat = Math.floor(t * 12);

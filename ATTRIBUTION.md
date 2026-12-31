@@ -9,6 +9,10 @@
 
 All sights are procedural models written for this project. No third-party building models are used. The facades of the other houses are patterns, not the real facades.
 
+## Photograph in the card of the Assange statue
+
+- "Julian Assange at 2025 Cannes The Six Billion Dollar Man Photocall 3 (cropped)" by Kacy Bao, https://commons.wikimedia.org/wiki/File:Julian_Assange_at_2025_Cannes_The_Six_Billion_Dollar_Man_Photocall_3_(cropped).jpg, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/). Changed: reduced to 250 px (`src/assange_photo.js`).
+
 ## Rider (taken over from `../vegas.html`) and horses
 
 - "Cyclist - racing position - free 3d printable" by Andy woodhead, https://sketchfab.com/3d-models/cyclist-racing-position-free-3d-printable-f97acacd76be484dbf0243d82f6a1c44, CC BY 4.0. Changed: base, chain and lower legs removed, meshes decimated, recoloured.

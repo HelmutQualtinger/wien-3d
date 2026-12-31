@@ -23,6 +23,7 @@ const LANDMARKS = [
   { key: 'gest', name: 'Maria am Gestade', dist: 0.95, h: 0.28, turn: 0.5, el: 0.3, solid: 26 },
   { key: 'urania', name: 'Urania', dist: 1.1, h: 0.12, turn: -0.5, el: 0.2, solid: 20 },
   { key: 'steph', name: 'Stephansdom', dist: 2.0, h: 0.45, turn: 0.5, el: 0.3, solid: 34 },
+  { key: 'assange', name: 'Julian Assange (Statue)', dist: 0.34, h: 0.08, turn: 0.25, el: 0.1, solid: 0 },
   { key: 'pest', name: 'Pestsäule', dist: 0.4, h: 0.09, turn: 0, el: 0.12, solid: 0 },
   { key: 'mich', name: 'Michaelertor (Michaelerplatz)', dist: 0.72, h: 0.2, turn: 0.1, el: 0.1, solid: 0, at: [-32, 20] },
   { key: 'michk', name: 'Michaelerkirche', dist: 1.3, h: 0.3, turn: 0.45, el: 0.2, solid: 30, at: [-5, 0] },
