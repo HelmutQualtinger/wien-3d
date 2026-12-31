@@ -572,6 +572,7 @@ const glError = why => { document.getElementById('boot')?.remove(); errBox.style
   canvas.addEventListener('webglcontextcreationerror', e => { why = e.statusMessage || why; });
   try {
     renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: LITE ? 'default' : 'high-performance' })            /* edges are smoothed in the render target of POST */;
+renderer.debug.checkShaderErrors = false;      // asking for the compile log after every shader makes the start wait for each one
   } catch (e) { glError(why); throw e; }
   canvas.addEventListener('webglcontextlost', () => glError('the graphics memory ran out'));
   canvas.addEventListener('webglcontextrestored', () => location.reload()); }
@@ -4276,11 +4277,11 @@ function mergeStatic(root, anims) {
   let skip = false; const all = [];
   root.traverse(o => { all.push(o); if (o.isSkinnedMesh) skip = true; });
   if (skip || all.length < 3) return;
-  const state = o => [...o.position.toArray(), ...o.quaternion.toArray(), ...o.scale.toArray(), o.visible ? 1 : 0, o.isMesh && o.geometry.attributes.position ? o.geometry.attributes.position.version : 0];
+  const q = new Float64Array(12), state = o => { o.position.toArray(q, 0); o.quaternion.toArray(q, 3); o.scale.toArray(q, 7); q[10] = o.visible ? 1 : 0; q[11] = o.isMesh && o.geometry.attributes.position ? o.geometry.attributes.position.version : 0; return q; };      // one buffer: no garbage
   const first = new Map(), moved = new Set();
-  for (const n of [0, 1]) for (const t of [0.37, 1.91, 5.3, 11.7, 23.9, 47.1, 90.3]) {
+  if (anims.length) for (const n of [0, 1]) for (const t of [0.37, 1.91, 5.3, 11.7, 23.9, 47.1, 90.3]) {      // without animation nothing can move: no need to look
     for (const f of anims) f(t, n);
-    for (const o of all) { const q = state(o), p = first.get(o); if (!p) first.set(o, q); else if (q.some((x, i) => Math.abs(x - p[i]) > 1e-7)) moved.add(o); }
+    for (const o of all) { if (moved.has(o)) continue; state(o); const p = first.get(o); if (!p) first.set(o, q.slice()); else for (let i = 0; i < 12; i++) if (Math.abs(q[i] - p[i]) > 1e-7) { moved.add(o); break; } }
   }
   root.updateMatrixWorld(true);
   const groups = new Map();
