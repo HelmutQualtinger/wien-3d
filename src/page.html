@@ -2171,8 +2171,8 @@ const RIDE = (() => {
     RX[i] = rounded[j][0] + (rounded[j + 1][0] - rounded[j][0]) * f; RU[i] = rounded[j][1] + (rounded[j + 1][1] - rounded[j][1]) * f;
     RY[i] = roadY(RX[i], RU[i]) + 0.004; RH[i] = (RY[i] - 0.004 - GROUND_Y) / VE * 100;       // RH: real height in m (without the vertical exaggeration)
   }
-  /* Central Park and the last 2 km: the lane follows a smoothed upper envelope of the road surface (all heights across and 4 m along, widest point over 6 m,
-   * then averaged over 16 m), flat across, so that it never dives into the asphalt and never hovers above it; riders use the same profile */
+  /* height profile of the ride (RH: grade and resistance): a smoothed upper envelope of the road surface (all heights across and 4 m along, widest point
+   * over 6 m, then averaged over 16 m). What is drawn (lane, riders, cameras) stays on the road itself: RY and laneY */
   const LFLAG = new Uint8Array(N + 1);
   { const raw = new Float32Array(N + 1), mx = new Float32Array(N + 1), cl = i => Math.max(0, Math.min(N, i));
     for (let i = 0; i <= N; i++) { LFLAG[i] = parkWeight(RX[i], RU[i]) > 0 ? 1 : 0;
@@ -2180,7 +2180,7 @@ const RIDE = (() => {
       for (const q of [k, i, j]) for (const c of [-1, 0, 1]) m = Math.max(m, roadY(RX[q] + nx * c, RU[q] + nu * c) + 0.004);
       raw[i] = m; }
     for (let i = 0; i <= N; i++) { let m = -1e9; for (let d = -3; d <= 3; d++) m = Math.max(m, raw[cl(i + d)]); mx[i] = m; }
-    for (let i = 0; i <= N; i++) { if (!LFLAG[i]) continue; let a = 0; for (let d = -4; d <= 4; d++) a += mx[cl(i + d)]; RY[i] = Math.max(a / 9, raw[i]); RH[i] = (RY[i] - 0.004 - GROUND_Y) / VE * 100; }
+    for (let i = 0; i <= N; i++) { if (!LFLAG[i]) continue; let a = 0; for (let d = -4; d <= 4; d++) a += mx[cl(i + d)]; RH[i] = (Math.max(a / 9, raw[i]) - 0.004 - GROUND_Y) / VE * 100; }
   }
   for (let i = 0; i <= N; i++) { const a = Math.max(0, i - 8), b = Math.min(N, i + 8); GR[i] = clamp((RH[b] - RH[a]) / ((b - a) * STEP), -0.15, 0.15); }
   const at = (arr, s) => { const f = clamp(s / STEP, 0, N - 0.001), i = Math.floor(f); return arr[i] + (arr[i + 1] - arr[i]) * (f - i); };
@@ -2192,13 +2192,17 @@ const RIDE = (() => {
   /* ---- the yellow lane ---- */
   // the asphalt (road ribbons, 15 m pieces) lies on RY or, where the terrain rises beside the road, 15 cm above the terrain; between its vertices it can sag
   // by a few cm against the 2 m samples here, so the lane lies 22 cm above that and the riders stand on the lane
-  const laneY = (x, u, yRoad) => Math.max(yRoad, meshY(x, u) + 0.0015) + 0.0022;
-  { const pos = new Float32Array((N + 1) * 6), idx = [];
+  // 6 cm above what lies there: the asphalt (roadY + 0.004, 1.4 m beyond its edge as well) or, in gardens, squares and passages, the ground itself
+  const ASPHALT = new Map();                                           // cells of 20 m -> street pieces [ax, au, bx, bu, reach]
+  DATA.streets.forEach((l, li) => { const w = DATA.sw[li] * DM / 2 + 0.014; for (let i = 2; i < l.length; i += 2) { const q = [l[i - 2] * DM, l[i - 1] * DM, l[i] * DM, l[i + 1] * DM, w];
+    for (let cx = Math.floor((Math.min(q[0], q[2]) - w) * 5); cx <= Math.floor((Math.max(q[0], q[2]) + w) * 5); cx++) for (let cu = Math.floor((Math.min(q[1], q[3]) - w) * 5); cu <= Math.floor((Math.max(q[1], q[3]) + w) * 5); cu++) { const k = cx + ',' + cu; (ASPHALT.get(k) || ASPHALT.set(k, []).get(k)).push(q); } } });
+  const onAsphalt = (x, u) => (ASPHALT.get(Math.floor(x * 5) + ',' + Math.floor(u * 5)) || []).some(([ax, au, bx, bu, w]) => { const dx = bx - ax, du = bu - au, t = clamp(((x - ax) * dx + (u - au) * du) / (dx * dx + du * du || 1), 0, 1); return Math.hypot(x - ax - dx * t, u - au - du * t) < w; });
+  const laneY = (x, u) => roadY(x, u) + (onAsphalt(x, u) || deckAt(x, u) ? 0.0046 : 0.0006);
+  { const AC = [1, 0.5, 0, -0.5, -1], W = AC.length, pos = new Float32Array((N + 1) * W * 3), idx = [];      // points across, so that the lane takes the creases of the ground
     for (let i = 0; i <= N; i++) {
-      const j = Math.min(N, i + 1), k = Math.max(0, i - 1), dx = RX[j] - RX[k], du = RU[j] - RU[k], h = Math.hypot(dx, du) || 1, nx = -du / h * 0.028, nu = dx / h * 0.028, y = RY[i];
-     
-      pos.set([RX[i] + nx, LFLAG[i] ? RY[i] + 0.0022 : laneY(RX[i] + nx, RU[i] + nu, RY[i]), -(RU[i] + nu), RX[i] - nx, LFLAG[i] ? RY[i] + 0.0022 : laneY(RX[i] - nx, RU[i] - nu, RY[i]), -(RU[i] - nu)], i * 6);
-      if (i < N) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
+      const j = Math.min(N, i + 1), k = Math.max(0, i - 1), dx = RX[j] - RX[k], du = RU[j] - RU[k], h = Math.hypot(dx, du) || 1, nx = -du / h * 0.028, nu = dx / h * 0.028;
+      AC.forEach((c, a) => { const x = RX[i] + nx * c, u = RU[i] + nu * c; pos.set([x, laneY(x, u), -u], (i * W + a) * 3); });
+      if (i < N) for (let a = 0; a < W - 1; a++) { const q = i * W + a; idx.push(q, q + 1, q + W, q + 1, q + W + 1, q + W); }
     }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setIndex(idx);
     const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0xffd400, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -8, polygonOffsetUnits: -8, depthWrite: false }));
@@ -2300,7 +2304,7 @@ const RIDE = (() => {
     A.mA.makeBasis(A.l, A.u, A.f); A.qT.setFromRotationMatrix(A.mA);                         // the models face +z, +x is their left side
     if (A.qInit) A.g.quaternion.slerp(A.qT, 1 - Math.exp(-dt * 8)); else { A.g.quaternion.copy(A.qT); A.qInit = true; }
     const gx = at(RX, s) + tu * lat * 0.01, gu = at(RU, s) - tx * lat * 0.01;
-    A.g.position.set(gx, laneY(gx, gu, at(RY, s)) - 0.0004, -gu);
+    A.g.position.set(gx, laneY(gx, gu) - 0.0004, -gu);
   }
   const hoofAt = new THREE.Vector3();
   const hooves = (A, beats, pitch) => { for (let k = 0; k < beats; k++) SFX.clop(content.localToWorld(hoofAt.copy(A.g.position)), pitch, k * 0.022); };     // two hooves in one frame: a little apart
@@ -2567,7 +2571,7 @@ const STATIONS = { af: 'https://stream.rcs.revma.com/3zudpqfxh0cwv', oe1: 'https
     mA.makeBasis(fwd, up, rgt); qT.setFromRotationMatrix(mA);
     if (r.qInit) r.bike.g.quaternion.slerp(qT, 1 - Math.exp(-dt * 10)); else { r.bike.g.quaternion.copy(qT); r.qInit = true; }
     const gx = at(RX, s) + tu * r.lane * 0.01, gu = at(RU, s) - tx * r.lane * 0.01;
-    r.bike.g.position.set(gx, laneY(gx, gu, at(RY, s)) + 0.0001, -gu);   // on the yellow lane (which lies on the asphalt)
+    r.bike.g.position.set(gx, laneY(gx, gu) + 0.0001, -gu);   // on the yellow lane (which lies on the asphalt)
   }
   /* ---- speedometer panel: gauge, elevation profile and overview map (red dot: you, yellow dots: the other four) ---- */
   const DASH = (() => {

@@ -24,8 +24,8 @@ const inTrench = (x, u, m = 0) => TRENCH.some(([ax, au, bx, bu, w]) => { const l
   for (let j = 0; j < TER.nu; j++) for (let i = 0; i < TER.nx; i++) { const dx = (TER.x0 + i * TER.step) / 10 - PILGRAM.x, du = (TER.u0 + j * TER.step) / 10 - PILGRAM.u, x = -dx * c + du * n, z = dx * n + du * c;
     const t = Math.min(1, Math.max(0, -60 - x, x - 70, -90 - z, z - 110) / 90), k = j * TER.nx + i; if (t < 1) TER.z[k] = 200 + (TER.z[k] - 200) * t; } }
 /* sights that stood clear of a slope (the Oberes Belvedere by more than 3 m at its sides): the ground is raised to their floor under them and 12 m around, running out over 40 m */
-for (const key of ['belvo', 'neueb', 'schweiz', 'rupr']) { const S = DATA.sites[key]; if (!S) continue; const b = S.b * Math.PI / 180, c = Math.cos(b), n = Math.sin(b), Y = Math.round(S.y * 10);
-  for (const r of S.out) { const P = []; for (let i = 0; i < r.length; i += 2) P.push([S.x - r[i] * c + r[i + 1] * n, S.u + r[i] * n + r[i + 1] * c]);
+for (const key of ['belvo', 'belvu', 'neueb', 'schweiz', 'rupr']) { const S = DATA.sites[key]; if (!S) continue; const b = S.b * Math.PI / 180, c = Math.cos(b), n = Math.sin(b), Y = Math.round(S.y * 10);
+  for (const [r] of S.out) { const P = []; for (let i = 0; i < r.length; i += 2) P.push([S.x - r[i] * c + r[i + 1] * n, S.u + r[i] * n + r[i + 1] * c]);
     const x0 = Math.min(...P.map(p => p[0])) - 52, x1 = Math.max(...P.map(p => p[0])) + 52, u0 = Math.min(...P.map(p => p[1])) - 52, u1 = Math.max(...P.map(p => p[1])) + 52;
     for (let j = 0; j < TER.nu; j++) for (let i = 0; i < TER.nx; i++) { const x = (TER.x0 + i * TER.step) / 10, u = (TER.u0 + j * TER.step) / 10, k = j * TER.nx + i; if (x < x0 || x > x1 || u < u0 || u > u1 || TER.z[k] >= Y) continue;
       let d = 1e9, inside = false; for (let a = 0, e = P.length - 1; a < P.length; e = a++) { const p = P[a], q = P[e], dx = q[0] - p[0], du = q[1] - p[1], t = Math.max(0, Math.min(1, ((x - p[0]) * dx + (u - p[1]) * du) / (dx * dx + du * du || 1)));
