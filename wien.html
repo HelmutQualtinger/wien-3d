@@ -198,6 +198,7 @@ addEventListener('keydown', e => { if (!window.__started && document.getElementB
     <label><input type="checkbox" id="optRadio" checked> Radio</label>
     <label style="padding-left:22px"><select id="optStation" aria-label="Radio station"><option value="af">AUSTRIA FIRST (FPÖ)</option><option value="oe1">ORF Ö1</option><option value="wien">ORF Radio Wien</option><option value="oe3">ORF Hitradio Ö3</option><option value="falco">Falco Radio (laut.fm)</option></select></label>
     <label><input type="checkbox" id="optPanther" checked> Lipizzaner follow the rider (ride)</label>
+    <label><input type="checkbox" id="optCircle"> Camera circles the rider (ride, key R)</label>
     <label><input type="checkbox" id="optFisheye"> Fisheye lens (magnified centre, compressed edges, about 90&deg;)</label>
   </fieldset>
     <h2>Sky</h2>
@@ -359,7 +360,7 @@ addEventListener('keydown', e => { if (!window.__started && document.getElementB
   document.getElementById('helpBtn').addEventListener('click', () => { help.hidden = !help.hidden; if (!help.hidden) { help.classList.remove('min'); help.querySelector('.fpMin').innerHTML = '&ndash;'; help.style.zIndex = ++z; } });
   help.querySelector('.fpClose').addEventListener('click', () => { help.hidden = true; });
   // display and ride settings: restored after the page script has attached its handlers (DOMContentLoaded), URL switches win
-  const IDS = ['optShadows', 'optFx', 'optStreets', 'optLabels', 'optTraffic', 'optSound', 'optRadio', 'optStation', 'optPanther', 'optFisheye', 'optNight', 'optFlicker', 'optMessier', 'optPollution', 'skySpeed', 'rdWeight', 'rdPower', 'rdSpread', 'rdResLo', 'rdResHi'];
+  const IDS = ['optShadows', 'optFx', 'optStreets', 'optLabels', 'optTraffic', 'optSound', 'optRadio', 'optStation', 'optPanther', 'optCircle', 'optFisheye', 'optNight', 'optFlicker', 'optMessier', 'optPollution', 'skySpeed', 'rdWeight', 'rdPower', 'rdSpread', 'rdResLo', 'rdResHi'];
   const URLWINS = { optNight: 'night', optFisheye: 'fisheye', skySpeed: 'speed' }, q = new URLSearchParams(location.search);
   document.addEventListener('DOMContentLoaded', () => {
     for (const id of IDS) {
@@ -4784,6 +4785,7 @@ function lookUp() {                                           // turn to the Moo
   else nav.aim = { yaw: nav.yaw, pitch: 1.2 };
 }
 document.getElementById('lookUpBtn').addEventListener('click', e => { e.target.blur(); lookUp(); });
+window.addEventListener('keydown', e => { if (e.key.toLowerCase() !== 'r' || e.repeat || e.metaKey || e.ctrlKey || e.altKey || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) && e.target.type !== 'checkbox') return; const c = document.getElementById('optCircle'); c.click(); });      // as a click, so that the setting is stored
 window.addEventListener('keydown', e => { if (e.key.toLowerCase() === 'u' && !e.repeat && !e.metaKey && !e.ctrlKey) lookUp(); });
 function setSkyDate(d, fromUser) {
   sky.date = d; if (fromUser) sky.userTime = true;
@@ -5157,6 +5159,48 @@ const RIDE = (() => {
     g.putImageData(d, 0, 0); e.getContext('2d').putImageData(q, 0, 0);
     return [a, e].map(c => { const t = new THREE.CanvasTexture(c); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; });
   }
+  /* a Prussian Pickelhaube over the model's cycling helmet, after a photograph: glossy black, gilt spike, eagle, edged peaks and side rosettes
+   * (metres in the frame of the bike model: x forward; the head reaches from x 0.17 to 0.42, up to y 1.65) */
+  const haubeMat = (() => {
+    const c = document.createElement('canvas'); c.width = 256; c.height = 200; const g = c.getContext('2d');
+    g.fillStyle = g.strokeStyle = '#e2b23c'; g.lineCap = 'round';
+    const poly = p => { g.beginPath(); p.forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](x, y)); g.closePath(); g.fill(); };
+    for (const k of [-1, 1]) { const X = x => 128 + k * x;                                  // wings raised, feather by feather
+      for (let i = 0; i < 7; i++) poly([[X(14), 88 + i * 7], [X(46 + i * 2), 62 + i * 9], [X(112 - i * 9), 14 + i * 17], [X(104 - i * 9), 40 + i * 15], [X(44), 86 + i * 9]]);
+      g.lineWidth = 9; g.beginPath(); g.moveTo(X(12), 140); g.quadraticCurveTo(X(34), 150, X(40), 170); g.stroke(); }      // legs
+    poly([[108, 66], [148, 66], [156, 130], [128, 158], [100, 130]]);                        // body
+    for (let i = -2; i <= 2; i++) poly([[128 + i * 6, 148], [128 + i * 19 - 7, 194], [128 + i * 19 + 7, 190]]);      // tail
+    g.beginPath(); g.arc(128, 50, 17, 0, 7); g.fill(); poly([[140, 42], [166, 48], [142, 58]]);      // head and beak
+    poly([[110, 32], [106, 8], [118, 20], [128, 4], [138, 20], [150, 8], [146, 32]]);        // crown
+    g.beginPath(); g.arc(176, 166, 13, 0, 7); g.fill(); g.lineWidth = 6; g.beginPath(); g.moveTo(176, 142); g.lineTo(176, 156); g.moveTo(169, 147); g.lineTo(183, 147); g.stroke();      // orb
+    g.beginPath(); g.moveTo(88, 176); g.lineTo(70, 116); g.stroke();                          // sceptre
+    g.fillStyle = '#3a2a08'; g.font = 'bold 34px Georgia, serif'; g.textAlign = 'center'; g.fillText('FR', 128, 108);
+    const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+    const std = o => new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, ...o });
+    return { black: std({ color: 0x17171a, metalness: 0.45, roughness: 0.28 }), gold: std({ color: 0xf0c050, metalness: 0.7, roughness: 0.28, emissive: 0x4a3508 }),
+      eagle: std({ map: tex, emissiveMap: tex, emissive: 0x555555, alphaTest: 0.5, metalness: 0.5, roughness: 0.35, side: THREE.FrontSide }) };
+  })();
+  const pickelhaube = () => {
+    const { black, gold, eagle } = haubeMat, g = new THREE.Group(), R = 0.128, SX = 1.12, SZ = 0.98;
+    const add = (geo, mat, x, y, z = 0, sx = 1, sz = 1) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.scale.set(sx, 1, sz); m.renderOrder = 2; m.castShadow = true; g.add(m); return m; };
+    add(new THREE.SphereGeometry(R, 28, 14, 0, TAU, 0, Math.PI / 2), black, 0, 0, 0, SX, SZ);                                             // the dome
+    add(new THREE.SphereGeometry(R + 0.003, 20, 14, Math.PI - 0.85, 1.7, 0.42, 1.12), eagle, 0, 0, 0, SX, SZ);                           // the eagle on its front
+    add(new THREE.CylinderGeometry(R, R * 0.97, 0.042, 32, 1, true), black, 0, -0.021, 0, SX, SZ);                                       // its lower rim, down over the cycling helmet
+    add(new THREE.TorusGeometry(R * 0.97, 0.008, 6, 36).rotateX(Math.PI / 2), black, 0, -0.042, 0, SX, SZ);
+    for (const [from, arc, out, tilt, y] of [[-Math.PI * 0.36, Math.PI * 0.72, 0.2, -0.24, 0.004], [Math.PI * 0.62, Math.PI * 0.76, 0.205, 0.32, 0.014]]) {      // y: so that the inner edge meets the rim after the tilt      // front peak and neck guard, edged with gilt
+      add(new THREE.RingGeometry(R - 0.004, out, 24, 1, from, arc).rotateX(-Math.PI / 2), black, 0, y, 0, SX, 0.95).rotation.z = tilt;
+      add(new THREE.TorusGeometry(out, 0.0065, 6, 28, arc).rotateZ(from).rotateX(-Math.PI / 2), gold, 0, y, 0, SX, 0.95).rotation.z = tilt; }
+    add(new THREE.TorusGeometry(R + 0.003, 0.007, 6, 16, Math.PI * 0.42).rotateZ(Math.PI * 0.55), gold, 0, 0, 0, SX, 1);                  // the gilt spine down the back
+    for (const k of [-1, 1]) { add(new THREE.CylinderGeometry(0.031, 0.031, 0.01, 14).rotateX(Math.PI / 2), gold, 0.02, 0.028, k * 0.126);        // rosettes
+      add(new THREE.SphereGeometry(0.012, 8, 6), gold, 0.02, 0.028, k * 0.133); }
+    add(new THREE.CylinderGeometry(0.052, 0.056, 0.012, 24), gold, 0, 0.128);                                                              // spike: plate with rivets, collar, cone
+    for (let i = 0; i < 4; i++) add(new THREE.SphereGeometry(0.0085, 8, 6), gold, 0.041 * Math.cos(i * TAU / 4 + 0.785), 0.136, 0.041 * Math.sin(i * TAU / 4 + 0.785));
+    add(new THREE.CylinderGeometry(0.019, 0.026, 0.028, 16), gold, 0, 0.147);
+    add(new THREE.CylinderGeometry(0.032, 0.022, 0.016, 16), gold, 0, 0.169);
+    add(new THREE.ConeGeometry(0.032, 0.105, 18), gold, 0, 0.229);
+    g.position.set(0.298, 1.545, 0.013); g.rotation.z = -0.1;
+    return g;
+  };
   if (window.RIDER_GLB) {                                                     // road-bike and rider model (CC BY, see ATTRIBUTION.md); the riders stay hidden until it is parsed
     new GLTFLoader().parse(b64ToBuf(window.RIDER_GLB), '', gltf => {
       riders.forEach((r, i) => {
@@ -5175,6 +5219,7 @@ const RIDE = (() => {
           [M.map, M.emissiveMap] = outfit(M.map, shirt, chaps); M.color.setHex(0xffffff); M.emissive.setHex(0xffffff); M.metalness = 0; M.roughness = 0.7; M.emissiveIntensity = 0; NIGHT_MATS.push([M, 0.3]);
         }
         b.g.traverse(o => { if (o.isMesh && !o.material.isShaderMaterial) o.castShadow = true; });        // not the glow: it would throw a square shadow
+        m.add(pickelhaube());
         shrinkTextures(m); wh[0] = m.getObjectByName('WheelR'); wh[1] = m.getObjectByName('WheelF');
         if (wh[0] && wh[1]) { b.g.add(m); b.wheels = wh; b.model = m; b.g.visible = true; }
       });
@@ -5431,7 +5476,15 @@ const STATIONS = { af: 'https://stream.rcs.revma.com/3zudpqfxh0cwv', oe1: 'https
     R.sweepT = (R.sweepT || 0) + dt;
     const px = at(RX, s0), pz = -at(RU, s0), py = at(RY, s0);
     const tmpPos = new THREE.Vector3(), tmpLook = new THREE.Vector3(), tmpRk = new THREE.Vector3();
-    if (R.cam === 0) {
+    const cam = $('optCircle').checked ? 6 : R.cam; if (cam !== 6) R.arcT = 0;      // the circling camera (switch in the View panel, key R) stands in for whichever camera is chosen
+    if (cam === 6) {                                                           // to and fro on an arc of 300 degrees about the rider (40 s there and back), beginning behind; the 60 degrees straight ahead stay free
+      R.arcT = (R.arcT || 0) + dt; const a = R.camA + Math.PI + 150 * Math.PI / 180 * Math.sin(R.arcT * TAU / 40), cx = Math.cos(a), cz = Math.sin(a), h = 0.022;
+      let rr = 0.075;                                                          // 7.5 m out, 2.2 m up; where a tree or a house is in the way it goes on circling closer in
+      for (; rr > 0.03; rr -= 0.009) if ([0.6, 0.8, 1].every(f => !obstacleTop(px + cx * rr * f, -(pz + cz * rr * f), py + h, 0.005))) break;
+      R.arcR = R.arcT <= dt ? rr : R.arcR + (rr - R.arcR) * (1 - Math.exp(-dt * (rr < R.arcR ? 6 : 1)));
+      tmpPos.set(px + cx * R.arcR, py + h, pz + cz * R.arcR);
+      tmpLook.set(px, py + 0.012, pz);
+    } else if (R.cam === 0) {
       const a = R.camA + 0.44 * Math.sin(R.sweepT * TAU / 18) * Math.min(1, R.sweepT / 4), D = 0.09;
       tmpPos.set(px - Math.cos(a) * D, 0, pz - Math.sin(a) * D); tmpPos.y = Math.max(py + 0.035, roadY(tmpPos.x, -tmpPos.z) + 0.012);
       tmpLook.set(px + Math.cos(R.camA) * 0.04, py + 0.011, pz + Math.sin(R.camA) * 0.04);
@@ -5450,30 +5503,30 @@ const STATIONS = { af: 'https://stream.rcs.revma.com/3zudpqfxh0cwv', oe1: 'https
       const s1 = Math.min(LEN - 0.01, s0 + 15), sb = Math.max(0, s0 - 2); tmpPos.set(at(RX, sb), at(RY, sb) + 0.03, -at(RU, sb));      // 3 m high, 2 m behind: looks over the rider's helmet
       tmpLook.set(at(RX, s1), at(RY, s1) + 0.012, -at(RU, s1));
     }
-    /* the drone views (all but the rider's eyes) climb where the drone, or its view of the rider, would meet a building or a tree: up quickly, down again slowly */
-    if (R.cam !== 4) {
-      const ahead = you.v * 0.01, fx = Math.cos(R.camA), fz = Math.sin(R.camA), base = tmpPos.y;
-      let need = base;
-      if (!COLL.blocked(px, -pz, py + 0.02, 0.005))                                  // not while the rider is in a passage
-        for (const tau of [0, 0.8, 1.6]) {                                           // where the drone is now and where it will be in a moment (s)
-          const qx = px + fx * ahead * tau, qz = pz + fz * ahead * tau;
-          for (const f of [0.45, 0.65, 0.82, 1]) {                                   // along the line of sight from the rider to the drone
-            const x = qx + (tmpPos.x - px) * f, z = qz + (tmpPos.z - pz) * f;
-            for (let n = 0; n < 4; n++) { const y = py + (need - py) * f, top = obstacleTop(x, -z, y); if (!top) break; need = Math.max(need, py + (top + 0.015 - py) / f); }
-          }
-        }
-      const want = Math.min(need - base, 0.8), lift = R.lift || 0;
-      R.lift = !R.camPos ? want : lift + (want - lift) * (1 - Math.exp(-dt * (want > lift ? 4 : 0.5)));
-      tmpPos.y = base + R.lift;
-      if (R.cam === 0) tmpLook.lerp(new THREE.Vector3(px, py + 0.012, pz), Math.min(1, R.lift / 0.1));                  // high up: look at the rider
-      else if (R.cam < 4) { const flat = Math.hypot(tmpPos.x - px, tmpPos.z - pz); tmpLook.y = Math.min(tmpPos.y, py + 0.34 * flat); }      // keep the rider in the picture
+    /* the drone views (all but the rider's eyes), where the drone, or its view of the rider, would meet a building or a tree: first down to the middle of the yellow lane,
+     * 6 m behind the rider at eye height; only if something stands even there does it climb. Back out again after 1.5 s of free air. */
+    if (cam !== 4 && cam !== 6) {
+      const ahead = you.v * 0.01, fx = Math.cos(R.camA), fz = Math.sin(R.camA);
+      let hit = COLL.blocked(px, -pz, py + 0.02, 0.005) > 0;                         // the rider is in a passage
+      for (const tau of [0, 0.8, 1.6]) {                                             // where the drone is now and where it will be in a moment (s)
+        const qx = px + fx * ahead * tau, qz = pz + fz * ahead * tau;
+        for (const f of [0.45, 0.65, 0.82, 1]) { if (hit) break; hit = !!obstacleTop(qx + (tmpPos.x - px) * f, -(qz + (tmpPos.z - pz) * f), py + (tmpPos.y - py) * f); }      // along the line of sight from the rider to the drone
+      }
+      R.clear = hit ? 0 : (R.clear ?? 9) + dt;
+      const want = R.clear < 1.5 ? 1 : 0, d0 = R.dodge || 0;
+      R.dodge = !R.camPos ? want : d0 + (want - d0) * (1 - Math.exp(-dt * (want > d0 ? 4 : 0.8)));
+      if (R.dodge > 0.001) {
+        const sb = Math.max(0, s0 - 6), bx = at(RX, sb), bz = -at(RU, sb); let y = at(RY, sb) + 0.017;
+        if (COLL.blocked(px, -pz, py + 0.02, 0.005) <= 0) for (let n = 0; n < 4; n++) { const top = obstacleTop(bx, -bz, y, 0.004); if (!top) break; y = top + 0.012; }      // the last resort: over it (not inside a passage, the lane runs through)
+        tmpPos.lerp(new THREE.Vector3(bx, y, bz), R.dodge); tmpLook.lerp(new THREE.Vector3(px, py + 0.014, pz), R.dodge);
+      }
     }
     const rkLook = null;
     if (rkLook) tmpLook.copy(rkLook);
-    if (!R.camPos) { R.camPos = tmpPos.clone(); R.camLook = tmpLook.clone(); } else { R.camPos.lerp(tmpPos, R.cam === 0 ? 1 - Math.exp(-dt * 9) : k); R.camLook.lerp(tmpLook, rkLook ? 1 - Math.exp(-dt * 3) : k); }
-    if (R.cam !== 4) for (let n = 0; n < 4; n++) { const top = obstacleTop(R.camPos.x, -R.camPos.z, R.camPos.y, 0.006); if (!top) break; R.camPos.y = top + 0.012; }      // never inside anything
+    if (!R.camPos) { R.camPos = tmpPos.clone(); R.camLook = tmpLook.clone(); } else { R.camPos.lerp(tmpPos, cam === 0 ? 1 - Math.exp(-dt * 9) : k); R.camLook.lerp(tmpLook, rkLook ? 1 - Math.exp(-dt * 3) : k); }
+    if (cam === 6) R.dodge = 0; else if (cam !== 4 && !(R.dodge > 0.5)) for (let n = 0; n < 4; n++) { const top = obstacleTop(R.camPos.x, -R.camPos.z, R.camPos.y, 0.006); if (!top) break; R.camPos.y = top + 0.012; }      // never inside anything
     camera.position.copy(content.localToWorld(R.camPos.clone())); camera.lookAt(content.localToWorld(R.camLook.clone()));
-    const wide = R.cam >= 1 && R.cam <= 3; camera.near = wide ? 0.02 : 0.012; camera.far = rkLook ? 400 : wide ? 100 : 60; camera.updateProjectionMatrix();     // near 1.2 m (the chase cameras are further from the riders), far 6 km: a longer range would leave too little depth precision for the lane on the asphalt
+    const wide = cam >= 1 && cam <= 3; camera.near = wide ? 0.02 : 0.012; camera.far = rkLook ? 400 : wide ? 100 : 60; camera.updateProjectionMatrix();     // near 1.2 m (the chase cameras are further from the riders), far 6 km: a longer range would leave too little depth precision for the lane on the asphalt
     const dir = new THREE.Vector3(); camera.getWorldDirection(dir); nav.yaw = Math.atan2(-dir.x, -dir.z); nav.pitch = Math.asin(clamp(dir.y, -1, 1));
     R.hudT -= dt; if (R.hudT <= 0) { R.hudT = 0.25; hud(); }
   }
@@ -5489,7 +5542,7 @@ const STATIONS = { af: 'https://stream.rcs.revma.com/3zudpqfxh0cwv', oe1: 'https
     $('rhOrder').innerHTML = [0, 1].map(k => `<tr>${cell(k)}<td class="sp"></td>${cell(k + 2)}<td class="sp"></td>${cell(k + 4)}</tr>`).join('');      // three columns side by side: places 1-2, 3-4 and 5
   }
   if (new URLSearchParams(location.search).has('ride')) window.addEventListener('wienstart', () => setTimeout(start, 300));
-  return { get on() { return R.on; }, radioLevel(v) { const k = Math.max(0, Math.min(1, v)); player.muted = k === 0; if (Math.abs(player.volume - k) > 0.005) player.volume = k; }, get music() { return !player.paused && player.readyState > 2; }, get finished() { return R.on && R.finished; }, step: stepRide, stop, start, LEN, lead: () => ({ you: riders[0].s, first: Math.max(...riders.map(r => r.s)) }), board: () => riders.slice().sort((a, b) => b.s - a.s).map(r => ({ name: tr(r.name), col: r.col, you: r === riders[0], gap: (r.s - riders[0].s) / Math.max(riders[0].v, 1) })), route: { RX, RU, RY, GR } };
+  return { get on() { return R.on; }, radioLevel(v) { const k = Math.max(0, Math.min(1, v)); player.muted = k === 0; if (Math.abs(player.volume - k) > 0.005) player.volume = k; }, get music() { return !player.paused && player.readyState > 2; }, get finished() { return R.on && R.finished; }, step: stepRide, stop, start, LEN, lead: () => ({ you: riders[0].s, first: Math.max(...riders.map(r => r.s)) }), board: () => riders.slice().sort((a, b) => b.s - a.s).map(r => ({ name: tr(r.name), col: r.col, you: r === riders[0], gap: (r.s - riders[0].s) / Math.max(riders[0].v, 1) })), spots: () => riders.map(r => ({ s: r.s, col: r.col, you: r === riders[0] })), route: { RX, RU, RY, GR } };
 })();
 
 await bootStep(86, 87, 0.1);
@@ -5865,11 +5918,27 @@ const BLIMP = (() => { try {
   const col = new THREE.Color(), setLamp = (i, h, l) => { col.setHSL(((h % 1) + 1) % 1, 1, l); lampCol.set([col.r, col.g, col.b], i * 3); };
 
   let s = null, drawn = -1, shown = '', ran = '', painted = false;
-  const draw = () => {
+  /* every ten seconds of a ride the screen shows for three seconds the course (north up) with everybody on it; you blink */
+  const map = (() => { let line = null;
+    return t => { const { RX, RU } = RIDE.route, last = RX.length - 1;
+      if (!line) { const x0 = Math.min(...RX), x1 = Math.max(...RX), u0 = Math.min(...RU), u1 = Math.max(...RU), k = Math.min((rear.cols - 56) / (x1 - x0), (rear.rows - 8) / (u1 - u0));
+        line = { X: x => (rear.cols - (x1 - x0) * k) / 2 + (x - x0) * k, Y: u => (rear.rows + (u1 - u0) * k) / 2 - (u - u0) * k }; }
+      const c = rear.s; c.clearRect(0, 0, rear.cols, rear.rows);
+      c.beginPath(); for (let i = 0; i <= last; i += 4) c[i ? 'lineTo' : 'moveTo'](line.X(RX[i]), line.Y(RU[i])); c.closePath(); c.lineWidth = 1.6; c.strokeStyle = '#b89400'; c.stroke();
+      const spots = RIDE.spots();
+      for (const r of [...spots.filter(r => !r.you), ...spots.filter(r => r.you)]) { const i = Math.round(r.s / 2) % (last + 1), x = Math.round(line.X(RX[i])), y = Math.round(line.Y(RU[i])), a = r.you ? 3 : 2;
+        if (r.you) { c.fillStyle = Math.floor(t * 4) % 2 ? '#ffffff' : '#ff2a2a'; } else c.fillStyle = '#' + new THREE.Color(r.col).offsetHSL(0, 0, 0.15).getHexString();
+        c.fillRect(x - a, y - a, 2 * a, 2 * a); }
+      const km = m => (m / 1000).toFixed(1), put = (str, right, y, colour) => rear.text(str, right ? rear.cols - 1 - rear.width(str, 11) : 1, y, 11, colour);
+      put('KM', false, 8, '#ff4fd8'); put(km(spots.find(r => r.you).s), false, 20, '#ffffff'); put('/', true, 49, '#ff4fd8'); put(km(RIDE.LEN), true, 61, '#ffffff');
+      rear.show(); };
+  })();
+  const draw = t => {
     const now = new Date(), temp = info.temp == null ? '–' : `${Math.round(info.temp)} °${fahrenheit ? 'F' : 'C'}`;
     const date = now.toLocaleDateString(lang, { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' }).toUpperCase().replace(',', ''), clock = now.toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit', second: '2-digit' }), place = info.place.toUpperCase();
     const rows = (RIDE.on ? RIDE.board() : []).map(r => ({ ...r, gap: `${r.gap >= 0 ? '+' : '−'}${Math.abs(r.gap).toFixed(1)}` })), key = rows.map(r => r.name + (r.you ? '' : r.gap)).join();
-    if (key !== shown || !painted) { painted = true;                                                             // redraw only what has changed
+    if (RIDE.on && t % 10 >= 7) { map(t); painted = false; }
+    else if (key !== shown || !painted) { painted = true;                                                             // redraw only what has changed
       shown = key; rear.s.clearRect(0, 0, rear.cols, rear.rows);
       const put = (str, x, y, colour, right) => rear.text(str, right ? x - rear.width(str, 11) : x, y, 11, colour), head = '★ LEADERBOARD ★';
       put(head, (rear.cols - rear.width(head, 11)) / 2, 7, '#ff4fd8');
@@ -5911,7 +5980,7 @@ const BLIMP = (() => { try {
     lampGeo.attributes.color.needsUpdate = true;
     halo.material.color.setHSL((t * 0.12) % 1, 1, 0.5); halo.material.opacity = 0.12 + 0.3 * Math.min(1, TRAFFIC_GLOW.value) + 0.04 * Math.sin(t * 7);
     side.tex.offset.x = (t * 0.09) % 1; side.mat.color.setHSL((t * 0.11) % 1, 1, 0.62);
-    if (Math.floor(t * 4) !== drawn) { drawn = Math.floor(t * 4); draw(); }
+    if (Math.floor(t * 4) !== drawn) { drawn = Math.floor(t * 4); draw(t); }
   } };
 } catch (e) { console.warn('zeppelin failed', e); return { step() { } }; } })();
 
