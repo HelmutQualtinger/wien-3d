@@ -75,6 +75,7 @@ BUILD.wurstel = (G, S, L) => {          // the fair: every ride of DATA.prater (
     anim(t => cars.forEach((c, i) => { const a = t * 9 / r - i * 2.2 / r, p = P(a), q = P(a + 0.03); c.position.set(...p); c.rotation.set(0, Math.atan2(q[0] - p[0], q[2] - p[2]), 0); }));
   };
   const drop = (g, r, k, H) => {
+    cyl(g, 1.1, 0.9, H, white, 0, 0, 0, 12); for (let y = 6; y < H - 2; y += 6) cyl(g, 1.15, 1.15, 1.2, C(k), 0, y, 0, 12);      // a solid shaft: the struts alone vanish from afar and the top seems to float
     for (const [x, z] of [[-1.4, -1.4], [1.4, -1.4], [1.4, 1.4], [-1.4, 1.4]]) beam(g, [x, 0, z], [x * 0.7, H, z * 0.7], 0.25, steel, 5);
     for (let y = 4; y < H; y += 4) { box(g, 2.6, 0.15, 0.15, C(k), 0, y, -1.2); box(g, 2.6, 0.15, 0.15, C(k), 0, y, 1.2); box(g, 0.15, 0.15, 2.6, C(k), -1.2, y, 0); box(g, 0.15, 0.15, 2.6, C(k), 1.2, y, 0); }
     cyl(g, 2.2, 0.3, 4, C(k + 1), 0, H, 0, 12); cyl(g, 3.6, 3.6, 1, dark, 0, 0, 0, 12);
@@ -184,6 +185,41 @@ BUILD.bahnhof = (G, S, L) => {          // Bahnhof Wien Praterstern (rebuilt 200
         for (const z of tracks) { box(g, l + 0.3, 0.06, 3, ballast, 0, 7.6, z); for (const d of [-0.75, 0.75]) box(g, l + 0.3, 0.14, 0.12, dark, 0, 7.66, z + d); }
         if (Math.floor(run / 40) !== Math.floor((run + l) / 40)) { for (const z of [-w / 2 + 0.8, w / 2 - 0.8]) cyl(g, 0.16, 0.12, 6.5, steel, 0, 7.6, z, 6); box(g, 0.15, 0.15, w - 1.6, steel, 0, 13.6, 0); }
       }
+    }
+  }
+  /* and on to the south: the brick viaduct with its arches and the bridge over the Donaukanal; the four tracks of the station run together into two */
+  { const brick = mat(0x9a5b45, { rough: 0.95, night: 0.2 }), ballast = mat(0x6f665c, { rough: 1, metal: 0 }), wet = DATA.water.filter(w => w.r === 1);
+    const inWater = (x, u) => wet.some(w => { let c = false; const o = w.o; for (let i = 0, j = o.length - 2; i < o.length; j = i, i += 2) if ((o[i + 1] / 10 > u) !== (o[j + 1] / 10 > u) && x < (o[j] - o[i]) / 10 * (u - o[i + 1] / 10) / ((o[j + 1] - o[i + 1]) / 10) + o[i] / 10) c = !c; return c; });
+    const near = (x, u, r) => [...DATA.streets, DATA.route.flat()].some(s => { for (let i = 2; i < s.length; i += 2) { const ax = s[i - 2] / 10, au = s[i - 1] / 10, dx = s[i] / 10 - ax, du = s[i + 1] / 10 - au, k = Math.max(0, Math.min(1, ((x - ax) * dx + (u - au) * du) / (dx * dx + du * du || 1))); if (Math.hypot(x - ax - dx * k, u - au - du * k) < r) return true; } return false; });
+    const P = [];                                                            // every 12 m: town x, u, width, metres from the station
+    for (let i = 1, s0 = 0; i < DATA.railS.length; i++) { const [ax, au, aw] = DATA.railS[i - 1], [bx, bu, bw] = DATA.railS[i], len = Math.hypot(bx - ax, bu - au), n = Math.ceil(len / 12);
+      for (let j = i === 1 ? 0 : 1; j <= n; j++) P.push([ax + (bx - ax) * j / n, au + (bu - au) * j / n, aw + (bw - aw) * j / n, s0 + len * j / n]); s0 += len; }
+    const loc = P.map(([x, u]) => SITE_LOC('bahnhof', x / 100, u / 100)), low = P.map(([x, u], i) => inWater(x, u) ? -99 : KIT.ground(L, S, loc[i][0], loc[i][1]));
+    const [s0, sT, sL, yEnd] = DATA.ramp;                                    // towards Wien Mitte the line goes down into a cutting
+    const top = P.map((p, i) => p[3] > s0 ? 7.6 - (7.6 - yEnd) * (p[3] - s0) / (sL - s0) : Math.max(7.6, ...low.slice(Math.max(0, i - 8), i + 9).map((g, k) => g + 7.4 - 0.15 * Math.max(0, Math.abs(k - Math.min(i, 8)) - 3))));
+    const side = (i, z) => { const a = loc[Math.max(0, i - 1)], b = loc[Math.min(loc.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [loc[i][0] + (b[1] - a[1]) / l * z, top[i], loc[i][1] - (b[0] - a[0]) / l * z]; };
+    const offs = i => { const k = Math.min(1, P[i][3] / 120); return [-22, -8, 8, 22].map((z, j) => z + ((j < 2 ? -2.5 : 2.5) - z) * k); };
+    for (let i = 1; i < P.length; i++) { const [ax, au, aw] = P[i - 1], [bx, bu, bw] = P[i], a = loc[i - 1], b = loc[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]), w = (aw + bw) / 2, y = (top[i - 1] + top[i]) / 2,
+        x = (ax + bx) / 2, u = (au + bu) / 2, water = inWater(x, u), street = water || near(x, u, l / 2 + 4), g = new THREE.Group();
+      g.position.set((a[0] + b[0]) / 2, 0, (a[1] + b[1]) / 2); g.rotation.y = -Math.atan2(b[1] - a[1], b[0] - a[0]); G.add(g);
+      const gy = water ? -6 : KIT.ground(L, S, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2), cutting = P[i][3] > sT, open = !cutting && street && y - gy > 5.5;
+      const A = offs(i - 1), B = offs(i);
+      A.forEach((z, j) => { const p = side(i - 1, z), q = side(i, B[j]); for (const d of [-0.75, 0.75]) beam(G, side(i - 1, z + d).map((v, k) => k === 1 ? v + 0.14 : v), side(i, B[j] + d).map((v, k) => k === 1 ? v + 0.14 : v), 0.09, dark, 4); beam(G, [p[0], p[1] - 0.15, p[2]], [q[0], q[1] - 0.15, q[2]], 0.2, ballast, 4); });
+      if (cutting) {                                                           // floor, retaining walls with a railing, and the roads across
+        box(g, l + 0.6, 0.6, 14.4, ballast, 0, y - 0.75, 0);
+        for (const z of [-7, 7]) { box(g, l + 0.6, Math.max(0.3, gy - y + 1), 0.6, conc, 0, y - 0.4, z); box(g, l + 0.6, 0.12, 0.12, steel, 0, gy + 1.5, z); }
+        if (street) box(g, l + 0.6, 0.7, 14.4, dark, 0, gy - 0.72, 0);
+        if (P[i][3] > sL - 1) { box(g, 1.2, gy - y + 2.2, 15, conc, l / 2 + 0.4, y - 0.6, 0); box(g, 0.2, Math.min(4.4, gy - y + 0.4), 10, mat(0x050505, { rough: 1, metal: 0 }), l / 2 - 0.3, y - 0.3, 0); }
+        continue;
+      }
+      box(g, l + 0.3, 1.1, w, open ? dark : conc, 0, y - 1.1, 0);
+      for (const z of [-w / 2, w / 2]) box(g, l + 0.3, open ? 1.6 : 0.8, 0.3, open ? dark : brick, 0, y - (open ? 0.6 : 0), z);
+      const h = y - 1.1 - gy;
+      if (!open && h < 4) { if (h > 0.1) box(g, l + 0.3, h, w, brick, 0, gy, 0); continue; }
+      if (!open && w <= 16) for (const z of [-w / 2 + 0.6, w / 2]) KIT.openWall(g, 0, gy - 0.3, z, l + 0.2, h + 0.3, 0.6, [{ x: 0, y: 0.3, w: l - 3, h: Math.max(2, h - 1), a: 0.5 }], brick);
+      if (!open) for (const z of w > 16 ? [-w / 2 + 1.5, 0, w / 2 - 1.5] : [0]) box(g, 1.6, h, w > 16 ? 1.6 : w - 1.2, brick, -l / 2, gy, z);
+      else if (water && i % 3 === 0 && inWater(ax, au)) box(g, 2.2, h, w * 0.8, conc, 0, gy, 0);
+      if (i % 4 === 0) { for (const z of [-w / 2 + 0.6, w / 2 - 0.6]) cyl(g, 0.15, 0.11, 6, steel, 0, y, z, 6); box(g, 0.14, 0.14, w - 1.2, steel, 0, y + 5.6, 0); }
     }
   }
   /* two S-Bahn trains: in, a halt, out again */

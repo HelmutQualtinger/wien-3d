@@ -19,7 +19,7 @@
   /* the gilt statue on the Graben, 100 m before the Pestsäule, facing the riders; the drone goes round it */
   DATA.sites.assange = { x: 290.5, u: 1525, y: (terrainY(2.905, 15.25) - 0.2) * 100, b: 124, out: [], parts: [] };
   COLL.add([[2.89, 15.235, 2.92, 15.235, 2.92, 15.265, 2.89, 15.265]], terrainY(2.905, 15.25) + 0.135);
-  for (const [k, x, u, b] of [['riesen', 2143.5, 2461, 277], ['pturm', 2552, 2224, 300], ['wurstel', 2250, 2320, 0], ['tegett', 1750, 2609, 225], ['bahnhof', 1868, 2673, 277]]) DATA.sites[k] = { x, u, y: (terrainY(x / 100, u / 100) - 0.2) * 100, b, out: [], parts: [] };
+  for (const [k, x, u, b] of [['riesen', 2143.5, 2461, 277], ['pturm', 2552, 2224, 300], ['wurstel', 2250, 2320, 0], ['tegett', 1750, 2609, 225], ['bahnhof', 1868, 2673, 264]]) DATA.sites[k] = { x, u, y: (terrainY(x / 100, u / 100) - 0.2) * 100, b, out: [], parts: [] };
   COLL.add([[21.36, 24.3, 21.51, 24.3, 21.51, 24.93, 21.36, 24.93]], terrainY(21.43, 24.6) + 0.66); COLL.add([[25.48, 22.2, 25.56, 22.2, 25.56, 22.28, 25.48, 22.28]], terrainY(25.52, 22.24) + 1.17);      // the drone stays out of wheel and tower
   COLL.add([[18.4, 26.02, 18.98, 26.02, 18.98, 27.45, 18.4, 27.45]], terrainY(18.68, 26.73) + 0.18);      // and out of the station
   DATA.sites.pilgram = { x: PILGRAM.x, u: PILGRAM.u, y: 20, b: PILGRAM.b, out: [], parts: [] };

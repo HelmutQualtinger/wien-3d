@@ -2984,7 +2984,7 @@ const BLIMP = (() => { try {
 
   /* Passages of the lane with something overhead, measured from the drawn triangles (measure again if the route changes): [x, u of the entrance (m), length (m), free height (m)].
    * Before each one the ship and its screen shrink until they fit under it, the screen staying 2.6 m above the lane, and they grow again behind it; a warp sound goes with both. */
-  const PASS = [[1010, 244, 12, 5.8], [-59, 1472, 46, 8.0], [-141, 1396, 18, 5.6], [-312, 1245, 18, 7.0], [1864, 2767, 56, 6.5], [2109, 2537, 18, 6.0]];
+  const PASS = [[1010, 244, 12, 5.8], [-59, 1472, 46, 8.0], [-141, 1396, 18, 5.6], [-312, 1245, 18, 7.0], [1864, 2767, 56, 6.5], [2109, 2537, 18, 6.0], [1871, 2493, 16, 6.5]];
   let spans = null, small = 1, inside = false;
   const fit = (s, dt) => {
     if (!spans) { const R0 = RIDE.route; spans = PASS.map(([x, u, len, h]) => { let best = 0, d = 1e9; for (let i = 0; i < R0.RX.length; i++) { const e = (R0.RX[i] - x / 100) ** 2 + (R0.RU[i] - u / 100) ** 2; if (e < d) { d = e; best = i; } }

@@ -93,7 +93,10 @@ def wurstelprater(rides, solids, streets, paths, lane, area):
 
 
 # the railway north of the Praterstern to the edge of the model: x, u of its middle and its width (metres, from the OpenStreetMap tracks)
-RAIL = [(1855, 2803, 58), (1840, 2900, 60), (1830, 3000, 54), (1821, 3100, 46), (1811, 3200, 38), (1797, 3300, 28), (1778, 3392, 26)]
+RAIL = [(1854, 2804, 58), (1840, 2900, 60), (1830, 3000, 54), (1821, 3100, 46), (1811, 3200, 38), (1797, 3300, 28), (1778, 3392, 26)]
+# and south from the station: the viaduct over the Donaukanal towards Wien Mitte (OpenStreetMap, the Verbindungsbahn being rebuilt)
+RAIL_S = [(1877, 2584, 58), (1872, 2520, 34), (1871, 2460, 14), (1877, 2326, 12), (1901, 2200, 12), (1903, 2110, 12), (1893, 2055, 12), (1875, 1987, 12), (1866, 1959, 12), (1833, 1905, 12),
+          (1768, 1833, 12), (1686, 1747, 12), (1588, 1641, 12), (1510, 1560, 12), (1455, 1497, 12)]
 
 
 def num(v):
@@ -282,17 +285,18 @@ def fairway(W):
     return [[round(float(q[max(0, i - k):i + k + 1, j].mean()), 2) if j < 2 else round(float(q[max(0, i - k):i + k + 1, 2].min()), 1) for j in range(3)] for i in range(n)]
 
 
-def channel(bed, nx, nu):
+def channel(bed, nx, nu, trench):
     """Cells of the ground grid touched by a river, their dry pieces (triangle by triangle, so that they lie on the ground) and the outlines of the channel."""
     W = unary_union([b.simplify(0.3) for b in bed.values()]); cells, pieces = [], []; x0, u0, x1, u1 = W.bounds
-    P = prep(W)
+    G = unary_union([W, trench]); x0, u0, x1, u1 = G.bounds                   # the ground is open over the rivers and the railway cutting
+    P = prep(G)
     for j in range(max(0, int((u0 - U0) / STEP) - 1), min(nu - 1, int((u1 - U0) / STEP) + 1)):
         for i in range(max(0, int((x0 - X0) / STEP) - 1), min(nx - 1, int((x1 - X0) / STEP) + 1)):
             x, u = X0 + i * STEP, U0 + j * STEP
             if not P.intersects(box(x, u, x + STEP, u + STEP)): continue
             cells.append(j * nx + i)
             for tri in ([(x, u), (x + STEP, u), (x, u + STEP)], [(x + STEP, u), (x + STEP, u + STEP), (x, u + STEP)]):
-                d = Polygon(tri).difference(W)
+                d = Polygon(tri).difference(G)
                 for g in getattr(d, 'geoms', [d]):
                     if g.geom_type == 'Polygon' and g.area > 0.02:
                         pieces.append([[round(v * 100) for p in ccw(r.coords) for v in p] for r in (g.exterior, *g.interiors)])
@@ -337,6 +341,8 @@ def main(src, tiles, route, dst):
         t = e.get('tags') or {}
         if e['type'] == 'node' or not ('building' in t or 'building:part' in t):
             continue
+        if 'building:part' in t and (num(t.get('min_height')) or 0) > 5 and any(box(2120, 2415, 2170, 2505).contains(p.centroid) for p in polys(e)):
+            continue                                       # OSM's pieces of the Riesenrad: they would hang in the air beside the model
         if e['id'] in DROP or e['id'] == BADESCHIFF or t.get('building') in ('construction', 'no') or t.get('location') == 'underground' or t.get('building:part') == 'no' or (num(t.get('layer')) or 0) < 0:
             continue
         ispart = 'building:part' in t and 'building' not in t
@@ -397,6 +403,8 @@ def main(src, tiles, route, dst):
         if cov > 0.3:
             h = min(h, 8)
         m = num(t.get('min_height')) or 0
+        if b['id'] == 178858832:
+            h = 5                                          # the Flucc at the Praterstern is a low club
         if t.get('building') == 'roof' and not m:
             m = max(0, h - 0.6)
         q = clean(p)
@@ -437,6 +445,15 @@ def main(src, tiles, route, dst):
         elif low:
             continue                                       # a kiosk or a low roof on the lane is left out
         out.append(rec)
+    # no house floats: a part that starts high above everything under it (a tower over a low podium) is drawn down to the roof below; canopies and the roofs over the lane stay
+    foot = [Polygon(list(zip(b[0][0][::2], b[0][0][1::2]))).buffer(0) for b in out]; near_foot = STRtree(foot); clear = lane.buffer(3.8); lowered = []
+    for i, b in sorted(enumerate(out), key=lambda q: q[1][2]):
+        if b[2] <= 40 or b[1] - b[2] < 15 or clear.intersects(affinity.scale(foot[i], 0.1, 0.1, origin=(0, 0))):
+            continue
+        below = max([out[j][1] for j in near_foot.query(foot[i]) if j != i and out[j][2] < b[2] and foot[j].intersection(foot[i]).area > 0.3 * foot[i].area], default=0)
+        if below and b[2] - below > 30:                      # nothing at all below: an arch or a bridge between houses, left as it is
+            lowered.append((round(foot[i].centroid.x / 10), round(foot[i].centroid.y / 10), b[2] / 10, below / 10)); b[2] = below
+    print('lowered', len(lowered), lowered[:12])
     print('buildings', len(out), 'passages', passages)
 
     # every wall: 0 free, 1 hidden behind a neighbour that is at least as high (not drawn), 2 fire wall over a lower neighbour (no windows), 3 courtyard, 4 too short for a window
@@ -524,7 +541,8 @@ def main(src, tiles, route, dst):
     print('Wurstelprater: %d rides (%d mapped), %d trees planted' % (len(fair), len(rides), len(wood) // 3))
 
     bank_line = LineString([(x, u) for x, u, _ in RAIL])
-    T = [v for i in range(0, len(T), 3) if bank_line.distance(Point(T[i] / 10, T[i + 1] / 10)) > 34 for v in T[i:i + 3]]
+    south_line = LineString([(x, u) for x, u, _ in RAIL_S])
+    T = [v for i in range(0, len(T), 3) if bank_line.distance(Point(T[i] / 10, T[i + 1] / 10)) > 34 and south_line.distance(Point(T[i] / 10, T[i + 1] / 10)) > 10 for v in T[i:i + 3]]
 
     # ---- terrain (AWS Terrain Tiles, here from the Austrian 10 m model) ----
     os.makedirs(tiles, exist_ok=True)
@@ -619,7 +637,13 @@ def main(src, tiles, route, dst):
     decks, under = bridges(spans, bed, height, el, streets, sw, lane)
     mid = lambda p: LineString([(p[i] / 10, p[i + 1] / 10) for i in range(2, len(p), 2)]).interpolate(0.5, normalized=True)
     off = {k for k in onspan if any(d['P'].contains(mid(paths[k])) for d in decks)}; paths = [p for k, p in enumerate(paths) if k not in off]      # they lie on the deck, not on the ground
-    cut, bank = channel(bed, nx, nu)
+    # the line south goes down from the viaduct (from 793 m on) into a cutting and under the houses of Wien Mitte
+    south = LineString([(x, u) for x, u, _ in RAIL_S]); s0, L = 793.0, south.length; top = height(1868, 2673) + 7.6
+    end = height(*RAIL_S[-1][:2]) - 6.5; rail = lambda s: top - (top - end) * (s - s0) / (L - s0)
+    sT = next(s for s in np.arange(s0, L, 4.0) if rail(s) < height(*south.interpolate(s).coords[0]) + 0.3)
+    trench = LineString([south.interpolate(s).coords[0] for s in np.append(np.arange(sT, L, 6.0), L)]).buffer(7, cap_style=2, join_style=2)
+    ramp = [s0, round(float(sT), 1), round(L, 1), round(float(end - height(1868, 2673)), 2)]; print('railway cutting: ramp', ramp)
+    cut, bank = channel(bed, nx, nu, trench)
     print('bridges', [(d['n'], round(d['ya'], 1), round(d['yb'], 1), round(d['L'])) for d in decks], 'streets below', len(under), 'cut cells', len(cut[0]), 'pieces', len(cut[1]))
     for w in water:                                        # water lies level, its bed below it
         q = w.pop('P'); c = list(q.exterior.coords); x0, u0, x1, u1 = q.bounds
@@ -649,7 +673,22 @@ def main(src, tiles, route, dst):
                 r = q['p'][0]; h = roofs({'x': 0, 'u': 0, 'b': 0}, Polygon([(-r[i], r[i + 1]) for i in range(0, len(r), 2)]).buffer(0), 2.5)
                 q['rf'] = h
     S2 = {k: {**({'roof': s['roof']} if 'roof' in s else {}), 'x': round(s['x'], 2), 'u': round(s['u'], 2), 'b': s['b'], 'y': round(s['y'] - base, 2), 'out': [locp(s, p) for p in s['out']], 'parts': s['parts']} for k, s in sites.items()}
-    json.dump({'meta': meta, 'land': [dm([(X0, U0), (X1, U0), (X1, U1), (X0, U1)])], 'park': parks, 'streets': streets, 'sw': sw, 'paths': paths, 'squares': squares, 'water': water, 'trams': trams, 'trees': T, 'hedges': hedges, 'decks': D2, 'under': under, 'prater': fair, 'rail': RAIL, 'fairway': fairway(max(getattr(bed[True], 'geoms', [bed[True]]), key=lambda g: g.area)), 'badeschiff': berth(byid['w', BADESCHIFF]), 'cut': cut, 'bank': bank,
+    # src/houses.js, src/place.js and src/sights_innen.js name some houses by their number: keep each of them at that number (tools/anchors.json: middle, corners, height)
+    anchors = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'anchors.json')))
+    def sig(b):
+        o = b[0][0]; n = len(o) // 2
+        return round(sum(o[::2]) / n), round(sum(o[1::2]) / n), n, b[1]
+    S_ = [sig(b) for b in out]; fixed, lost = {}, []
+    for k, (cx, cu, n, h) in sorted(anchors.items(), key=lambda q: int(q[0])):
+        cand = [(math.hypot(s[0] - cx, s[1] - cu) + 5 * abs(s[2] - n) + abs(s[3] - h) / 10, i) for i, s in enumerate(S_) if abs(s[0] - cx) < 40 and abs(s[1] - cu) < 40 and i not in fixed.values()]
+        if cand and min(cand)[0] < 40:
+            fixed[int(k)] = min(cand)[1]
+        else:
+            lost.append(k)
+    rest = iter(b for i, b in enumerate(out) if i not in set(fixed.values()))
+    out = [out[fixed[i]] if i in fixed else next(rest) for i in range(len(out))]
+    print('anchored', len(fixed), 'lost', lost)
+    json.dump({'meta': meta, 'land': [dm([(X0, U0), (X1, U0), (X1, U1), (X0, U1)])], 'park': parks, 'streets': streets, 'sw': sw, 'paths': paths, 'squares': squares, 'water': water, 'trams': trams, 'trees': T, 'hedges': hedges, 'decks': D2, 'under': under, 'prater': fair, 'rail': RAIL, 'railS': RAIL_S, 'ramp': ramp, 'fairway': fairway(max(getattr(bed[True], 'geoms', [bed[True]]), key=lambda g: g.area)), 'badeschiff': berth(byid['w', BADESCHIFF]), 'cut': cut, 'bank': bank,
                'terrain': {'x0': X0 * 10, 'u0': U0 * 10, 'step': STEP * 10, 'nx': nx, 'nu': nu, 'z': base64.b64encode(z.tobytes()).decode()}, 'b': out, 'sites': S2, 'route': [[round(x * 10), round(u * 10)] for x, u in R]},
               open(dst, 'w', encoding='utf-8'), separators=(',', ':'))
     print('streets', len(streets), 'paths', len(paths), 'squares', len(squares), 'parks', len(parks), 'water', len(water), 'trams', len(trams), 'trees', len(T) // 3)
