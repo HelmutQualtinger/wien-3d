@@ -41,7 +41,7 @@ BUILD.pilgram = (G, S, L) => {
   for (const z of [64, -62]) { const top = g(22, z), h = top - YR + 0.3, ry = z > 0 ? Math.PI : 0; K.openWall(G, 22, YR, z, 18, h, 0.8, [{ x: 0, y: 0.01, w: 13, h: Math.min(h - 1, 6), a: 0.36 }], stone, ry); box(G, 13, 5.6, 0.1, dark, 22, YR, z + (z > 0 ? 1.8 : -1.8)); railing(13, z, 31, z, top + 0.15, top + 0.15); }
   /* Pilgrambruecke: parapet pylons with lamps */
   for (const x of [13, 31]) for (const z of [65, 82]) { const y = g(x, z); box(G, 1.2, 2.2, 1.2, stone, x, y, z); box(G, 1.5, 0.3, 1.5, white, x, y + 2.2, z); cyl(G, 0.07, 0.09, 2.4, dgreen, x, y + 2.5, z, 8); K.ball(G, x, y + 5.1, z, 0.34, lamp, 1.1, 10); }
-  for (const x of [13, 31]) railing(x, 65.8, x, 81.2, g(x, 66), g(x, 81));
+  for (const z of [65, 82]) railing(13.8, z, 30.2, z, g(13, z), g(31, z));
   /* Wagner's station house: white pavilion, green iron, gilded ornament */
   const y0 = Math.min(g(-5.8, 37), g(11, 46), g(12.9, 60.6), g(-2.9, 62.4));
   const face = K.facade({ B: 4.2, H: 6.4, base: 0xeeeade, night: 0.34, px: 70 }, p => { p.R(0, 0, 4.2, 0.8, '#b9b2a0'); p.pil(0, 0.8, 5.2, 0.55, 1.08); p.pil(4.2, 0.8, 5.2, 0.55, 1.08); p.win(2.1, 1.1, 2.4, 3.6, { arch: 0.3, plain: 1, wood: '#2f6b55', glass: '#27333a', frame: 0.25 }); const q = p.g; q.fillStyle = '#2f6b55'; for (let x = 0.95; x < 3.3; x += 0.55) q.fillRect(x, 1.1, 0.07, 3.3); for (const y of [2.3, 3.4]) q.fillRect(0.9, y, 2.4, 0.08); p.R(0, 5.3, 4.2, 0.65, '#2f6b55'); q.strokeStyle = '#d9a93a'; q.lineWidth = 0.07; for (const x of [0.02, 2.1, 4.18]) { q.beginPath(); q.arc(x, 5.62, 0.24, 0, 7); q.stroke(); q.beginPath(); q.moveTo(x - 0.1, 5.3); q.lineTo(x - 0.1, 4.5); q.moveTo(x + 0.1, 5.3); q.lineTo(x + 0.1, 4.7); q.stroke(); } p.band(6.15, 0.45, 1.12); });

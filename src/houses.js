@@ -139,9 +139,9 @@ const HOUSE_STATS = {}, FRESCO_WALLS = [];          // street walls near the Nas
     wall.offsetHSL(0, 0, (j3 - 0.5) * (st === 5 ? 0.015 : 0.06)); if (PLAIN) orn = false;
     const nf = Math.max(1, Math.round(wh / FL)), light = tmp2.copy(wall).lerp(WHITE, 0.35).clone(), fire = tmp.copy(wall).lerp(BRICK, 0.35).multiplyScalar(0.92).clone();
     rings.forEach((r, k) => { const n = r.length / 2, w = wl ? wl[k] : '';
-      for (let i = 0; i < n; i++) { const c = w[i] || '0'; if (c === '1') continue; const e = (i + 1) % n, ax = r[i * 2], au = r[i * 2 + 1], bx = r[e * 2], bu = r[e * 2 + 1], len = Math.hypot(bx - ax, bu - au) * 100; if (len < 0.05) continue;
-        const nb = Math.max(1, Math.round(len / BAY)), blank = sty < 0 || c === '2' || len < 1.5 || PLAIN, s = blank ? code(L.blank) : code(40 + (c === '3' && sty < 6 ? 8 : sty), nf);
-        H.face([[ax, au, y0], [bx, bu, y0], [bx, bu, top], [ax, au, top]], blank ? one(len / 3, wh / 3) : one(nb, nf), c === '2' ? fire : wall, s, j);
+      for (let i = 0; i < n; i++) { const c = w[i] || '0'; if (c === '9') continue; const e = (i + 1) % n, ax = r[i * 2], au = r[i * 2 + 1], bx = r[e * 2], bu = r[e * 2 + 1], len = Math.hypot(bx - ax, bu - au) * 100; if (len < 0.05) continue;
+        const nb = Math.max(1, Math.round(len / BAY)), blank = sty < 0 || c === '1' || c === '2' || len < 1.5 || PLAIN, s = blank ? code(L.blank) : code(40 + (c === '3' && sty < 6 ? 8 : sty), nf);
+        H.face([[ax, au, y0], [bx, bu, y0], [bx, bu, top], [ax, au, top]], blank ? one(len / 3, wh / 3) : one(nb, nf), c === '2' || c === '1' ? fire : wall, s, j);
         if (real && !b.added && k === 0 && c === '0' && !blank && sty !== 5 && len > 3 && ax > -6 && ax < 0 && au > 2 && au < 7) FRESCO_WALLS.push({ ax, au, bx, bu, y0, top, nb, nf, house: o });
         if (!orn || c !== '0' || len < 1.2) continue;
         // main cornice: underside, face, top
@@ -178,7 +178,7 @@ const HOUSE_STATS = {}, FRESCO_WALLS = [];          // street walls near the Nas
     } else H.flat(rings, top, st === 0 ? wall : tmp.copy(METAL[2]).lerp(WHITE, 0.25).clone(), code(L.gravel), j);
   }
   const SKIP_B = new Set([4884, 4886, 4890, 4891, 4892, 4903, 5020, 5021, 5022, 5023, 5066, 5069, 2391, 4861, 5067, 5068, 5220, 917, 4894, 4895, 4921, 4922, 4924, 4925, 4926, 4927, 4928, 4929, 4930, 4931, 1061, 5113, 9, 4917, 4918, 4919, 5026, 4654, 5057, 5058, 5136, 5137, 5138, 5140, 5141, 5142, 5143, 5144, 5145, 5146, 5147, 5131, 5132, 5133, 5134, 5135, 3212, 4877, 4878, 4879, 4880, 4881, 5032, 5033, 5034, 5035, 146, 5036]);       // replaced by custom Hofburg wings in sights_hofburg.js; 2391: platform roof of the Jonas-Reindl (reindl.js); 4861: Palmenhaus (sights_burggarten.js); 5067, 5068, 5220: Corps de Logis (sights_hofburg.js); 917, 4924-4930: Michaelerkirche, 4894, 4895, 4921, 4922, 4931: Minoritenkirche (sights_kirchen.js); 1061, 5113: Haas-Haus, 9, 4917-4919, 5026: Peterskirche, 4654, 5057, 5058: Ruprechtskirche, 5136-5147: Dominikanerkirche, 5131-5135: Jesuitenkirche, 146, 5036, 3212, 4877-4881, 5032-5035: Russian cathedral (sights_innen.js)
-  { const b = DATA.b[787] = DATA.b[787].slice(), w = b[7][0]; b[1] = 200; b[7] = [w.slice(0, 2) + '1' + w.slice(3)]; }      // Stadttempel: the street wing (front and roof) is modelled in BUILD.synag
+  { const b = DATA.b[787] = DATA.b[787].slice(), w = b[7][0]; b[1] = 200; b[7] = [w.slice(0, 2) + '9' + w.slice(3)]; }      // Stadttempel: the street wing (front and roof) is modelled in BUILD.synag
   { const b = DATA.b[4389] = DATA.b[4389].slice(), w = b[7][0]; b[7] = ['0' + w.slice(1), ...b[7].slice(1)]; }      // east of the Stadttempel: this house juts out beyond it, so its west wall is not a party wall
   for (const h of WZ.h) { h.added = true; DATA.b.push(h); }                                              // Wienzeile south of the city data (wienzeile_data.js)
   for (const h of KN.h) { h.added = true; DATA.b.push(h); }                                              // Kleine Neugasse (neugasse_data.js)

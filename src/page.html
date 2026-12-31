@@ -516,7 +516,7 @@ const PARKW = (() => {
   return out;
 })();
 function parkWeight(x, u) {
-  if (!TER) return 0;
+  return TER ? 1 : 0;
   const i = Math.round((x * 1000 - TER.x0) / TER.step), j = Math.round((u * 1000 - TER.u0) / TER.step);
   return i < 0 || j < 0 || i >= TER.nx || j >= TER.nu ? 0 : PARKW[j * TER.nx + i];
 }
@@ -1088,12 +1088,12 @@ if (aLeg.x > 0.5) { vec3 piv = vec3(aLeg.y, aLeg.z, 0.0); transformed = turnZ(tr
   /* The yellow lane during the ride. CLEAR: distance of a vehicle's centre line from the middle of the lane at which nothing on the lane can be hit.
    * Vehicles along the route keep that distance; crossing ones wait before the lane while somebody is within 80 m of the crossing, and nobody ever stops on it. */
   const CLEAR = 0.055, WIDE = 0.25;
-  const ridersNear = (x, u) => TRAFFIC_AVOID.xs.some((xs, k) => (xs - x) ** 2 + (TRAFFIC_AVOID.us[k] - u) ** 2 < 0.64);
+  const ridersNear = (x, u) => TRAFFIC_AVOID.xs.some((xs, k) => (xs - x) ** 2 + (TRAFFIC_AVOID.us[k] - u) ** 2 < 1);
   const routeDir = i => { const a = Math.max(0, i - 3), b = Math.min(RR.RX.length - 1, i + 3), tx = RR.RX[b] - RR.RX[a], tu = RR.RU[b] - RR.RU[a], h = Math.hypot(tx, tu) || 1; return [tx / h, tu / h]; };
   function laneState(v) {                                             // { on: across the lane now, stop: metres of free way (units) before a crossing it has to wait at }
     const c = Math.cos(v.th), s = Math.sin(v.th), hl = v.T.hl, res = { on: false, stop: 1 };
     if (!rwide.has(Math.floor(v.px / WIDE) * 4096 + Math.floor(v.pu / WIDE))) return res;
-    for (const d of [-hl, 0, hl, hl + 0.02, hl + 0.04, hl + 0.06, hl + 0.08, hl + 0.1, hl + 0.13]) {
+    for (const d of [-hl, 0, hl, ...Array.from({ length: 11 }, (_, k) => hl + 0.02 * (k + 1))]) {      // 22 m ahead of its nose
       const x = v.px + c * d, u = v.pu + s * d, i = nearRoute(x, u, CLEAR - 0.005);
       if (i < 0) continue;
       const [tx, tu] = routeDir(i);
@@ -1150,7 +1150,7 @@ if (aLeg.x > 0.5) { vec3 piv = vec3(aLeg.y, aLeg.z, 0.0); transformed = turnZ(tr
       if (TRAFFIC_AVOID.on && rgrid && v.px !== undefined) {
         const L = laneState(v);
         if (L.on) { tgt = ridersNear(v.px, v.pu) ? 1.8 : 1; v.wait = 0; if (v.f < 0.6) v.f = 0.6; }   // on the lane: get off it, whatever is ahead
-        else if (L.stop < 1) tgt = Math.min(tgt, Math.max(0, (L.stop - 0.015) / 0.07));
+        else if (L.stop < 1) { const hold = Math.max(0, Math.min(1, (L.stop - 0.025) / 0.17)); tgt = Math.min(tgt, hold); v.f = Math.min(v.f, hold); }      // priority for the riders: it brakes at once and stands 2.5 m short of the lane
       }
       v.f += (tgt - v.f) * (1 - Math.exp(-dt * (tgt < v.f ? 6 : 1.2)));
       const ve = v.v * v.f;

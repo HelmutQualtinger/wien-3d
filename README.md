@@ -37,7 +37,7 @@ Beim Feuerwerk am Rathausplatz erklingt der Donauwalzer (An der schönen blauen 
 - 5.256 Gebäude aus OpenStreetMap mit prozeduralen Fassaden (Gründerzeit, Jugendstil, modern), dazu Straßen, Straßenbahngleise, Bäume, Wasser und Gelände.
 - 29 eigene Modelle der Sehenswürdigkeiten auf den OSM-Grundrissen.
 - Donaukanal und offener Wienfluss mit Ufermauern, darüber 18 Brücken und Stege aus den OSM-Daten.
-- Rundkurs von 13,75 km auf gelber Spur, 164 bis 194 m Seehöhe, steilste 100 m 5,6 %.
+- Rundkurs von 15,09 km auf gelber Spur, 164 bis 194 m Seehöhe, steilste 100 m 5,6 %. An der Wienzeile führt er bis zur Station Pilgramgasse (rechte Wienzeile hin, über die Pilgrambrücke, linke Wienzeile zurück).
 
 ## Rennen
 

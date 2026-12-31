@@ -115,6 +115,8 @@ const TRAMS = (() => { try {
   return { list, loops: LOOPS, step(dt) { if (!trafficGroup.visible) return; dt = Math.min(dt, 0.1);
     list.forEach((T, n) => { let want = 1; if (T.stop > 0) { T.stop -= dt; want = 0; } else if (rnd() < dt / 45) T.stop = 8;        // a halt of 8 s now and then
       for (let d = 0; d < 0.2 && want; d += 0.05) if (inWay(at(T.L, T.s + d), at(T.L, T.s + d + 0.02), 0.03, 0.03, 0.025)) want = 0;   // wait only for riders on the track ahead, not for those passing beside it
+      if (want && TRAFFIC_AVOID.on) { const A = TRAFFIC_AVOID;                                      // priority at crossings: stop short of where a rider will be within 4 s
+        for (let d = 0.03; d < 0.3 && want; d += 0.03) { const p = at(T.L, T.s + d); if (A.xs.some((x, k) => [1, 2, 3, 4].some(tau => Math.hypot(x + A.vx[k] * tau - p[0], A.us[k] + A.vu[k] * tau - p[1]) < 0.035))) { want = 0; T.f = Math.min(T.f, Math.max(0, (d - 0.04) / 0.2)); } } }
       for (const O of list) if (O !== T && O.L === T.L) { const gap = (((O.s - T.s) % T.L.len) + T.L.len) % T.L.len; if (gap < 0.65) want = Math.min(want, gap < 0.45 ? 0 : 0.5); }      // keep behind the tram ahead
       T.f += (want - T.f) * (1 - Math.exp(-dt * 1.5)); T.s = (T.s + T.v * T.f * dt) % T.L.len;
       let hidden = false;                                              // last resort, for the whole tram: it is never drawn through a rider
