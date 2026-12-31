@@ -197,8 +197,17 @@ BUILD.nikolai = G => {
 };
 }
 
-/* ---------------- FPÖ flags ---------------- */
-const fpoeTex = () => labelTex(1024, 672, (g, W, H) => { g.fillStyle = '#0056a2'; g.fillRect(0, 0, W, H); g.fillStyle = '#ffffff'; g.font = '700 310px Arial, Helvetica, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('FPÖ', W / 2, H * 0.45);
+/* ---------------- FPÖ flags; on a greeting link (?slogan=) they carry the greeting instead, golden on red ---------------- */
+const greetTex = lines => labelTex(1024, 672, (g, W, H) => { g.fillStyle = '#c4101f'; g.fillRect(0, 0, W, H); g.strokeStyle = '#ffd24a'; g.lineWidth = 14; g.strokeRect(24, 24, W - 48, H - 48);
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  let size = 190, rows;                                                             // the largest type at which the whole text fits, long lines broken between words
+  for (; size > 30; size -= 4) { g.font = 'italic 700 ' + size + 'px Georgia, "Times New Roman", serif'; rows = [];
+    for (const line of lines) { let row = ''; for (const word of line.split(/\s+/)) { const next = row ? row + ' ' + word : word; if (row && g.measureText(next).width > W - 110) { rows.push(row); row = word; } else row = next; } rows.push(row); }
+    if (rows.length * size * 1.15 <= H - 90 && rows.every(r => g.measureText(r).width <= W - 110)) break; }
+  const gold = g.createLinearGradient(0, 0, 0, H); gold.addColorStop(0, '#ffe680'); gold.addColorStop(0.5, '#ffcc33'); gold.addColorStop(1, '#ffdf6b'); g.fillStyle = gold;
+  rows.forEach((r, i) => g.fillText(r, W / 2, H / 2 + (i - (rows.length - 1) / 2) * size * 1.15, W - 110)); });
+const fpoeTex = () => { const lines = (new URLSearchParams(location.search).get('slogan') || '').split('//').map(l => l.trim().slice(0, 60)).filter(Boolean).slice(0, 6); return lines.length ? greetTex(lines) : fpoeLogo(); };
+const fpoeLogo = () => labelTex(1024, 672, (g, W, H) => { g.fillStyle = '#0056a2'; g.fillRect(0, 0, W, H); g.fillStyle = '#ffffff'; g.font = '700 310px Arial, Helvetica, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('FPÖ', W / 2, H * 0.45);
   ['#d52b1e', '#ffffff', '#d52b1e'].forEach((c, i) => { g.fillStyle = c; g.fillRect(W * 0.14, H * 0.74 + i * 30, W * 0.72, 30); }); });
 /* on the roofs of the Rathaus (beside the main tower), the Parliament and the nave of St. Stephen's: [mast x, foot y, z, turn] in the frame of the sight */
 for (const [key, x, y, z, ry] of [['parl', -12, 23, 20, 0], ['steph', 0, 59, 28, Math.PI / 2]]) { const build = BUILD[key];

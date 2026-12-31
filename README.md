@@ -24,7 +24,7 @@ Danach `http://127.0.0.1:8231/wien.html` öffnen. three.js wird von unpkg gelade
 | `?ride=sim` | Rennen als Simulation, auch wenn ein Ergometer erreichbar ist |
 | `?night=1` | Nachtansicht |
 | `?speed=3600` | Zeitraffer des Himmels in Sekunden pro Sekunde: 60, 600 oder 3600 (1 h/s); schaltet die Zeitsteuerung des Himmels ein |
-| `?slogan=Servus//Wien` | Das Feuerwerk am Rathausplatz schreibt diesen Text in Schreibschrift in den Himmel, Zeile für Zeile von links nach rechts; `//` trennt die Zeilen, die erste steht oben (höchstens 6 Zeilen zu 60 Zeichen). Schrift: Great Vibes (SIL OFL) |
+| `?slogan=Servus//Wien` | Das Feuerwerk am Rathausplatz schreibt diesen Text in Schreibschrift in den Himmel, Zeile für Zeile von links nach rechts; `//` trennt die Zeilen, die erste steht oben (höchstens 6 Zeilen zu 60 Zeichen). Schrift: Great Vibes (SIL OFL). Derselbe Text steht dann in Gold auf Rot auf den vier FPÖ-Fahnen (Parlament, Stephansdom, Bundeskanzleramt, Präsidentschaftskanzlei) |
 | `?lang=de` | Sprache (en, de, it, fr, ru) |
 | `?plainhouses` | Häuser ohne Fassaden, nur zum Messen der Bildrate |
 
