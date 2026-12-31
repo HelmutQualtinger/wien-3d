@@ -1477,6 +1477,7 @@ function clickGo(e, closeness) {
     nav.fly = null; nav.aim = { yaw: Math.atan2(-d.x, -d.z), pitch: clampPitch(Math.asin(Math.max(-1, Math.min(1, d.y)))) };
     return;
   }
+  if (hit.object.userData.video) { if (performance.now() - (clickGo.opened || -1e9) > 1500) { clickGo.opened = performance.now(); window.open(hit.object.userData.video, '_blank', 'noopener'); } return; }      // a screen: its video in a new tab (a double click opens one)
   if (hit.object.userData.panel && viewPanel(hit.object)) return;      // an LED panel: look straight at it
   const p = hit.point, toCam = camera.position.clone().sub(p), d0 = toCam.length();
   const dist = Math.max(d0 * closeness, Math.min(d0, closeness < 0.3 ? 0.08 : 0.12));   // double-click gets within about 8 m
@@ -2430,10 +2431,15 @@ const RIDE = (() => {
     Object.assign(BT.last, x); BT.samples.push(x); if (BT.samples.length > 20) BT.samples.shift();
   }
   const btWrite = bytes => BT.queue = BT.queue.then(() => BT.cp && BT.cp.writeValueWithResponse(new Uint8Array(bytes))).catch(e => console.warn('BT write', e));
-  async function btResistance(level) {                                         // level x 10 (sint16); the AX 4000 can land one level beside: remember the difference and correct
-    const send = l => btWrite([0x04, Math.round(Math.max(l, 0) * 10) & 255, Math.round(Math.max(l, 0) * 10) >> 8]);
-    await send(level + BT.offset);
-    setTimeout(() => { const got = BT.last.resistance; if (got === undefined || got === level) return; BT.offset = Math.min(Math.max(BT.offset + level - got, -2), 2); send(level + BT.offset); }, 1500);
+  async function btResistance(level) {                                         // level x 10 (sint16); the AX 4000 can land one level beside: remember that and make up for it, within the chosen range
+    const send = l => btWrite([0x04, Math.round(Math.max(l, 0) * 10) & 255, Math.round(Math.max(l, 0) * 10) >> 8]), within = l => Math.min(Math.max(l, RES_LO), RES_HI);
+    const run = BT.run = (BT.run || 0) + 1, cmd = within(level + BT.offset), before = BT.last.resistance;
+    await send(cmd);
+    // judged only when the machine has come to rest (it takes 2 s and more): the reading has moved (or is as commanded), stays, and is at most one level from the command; a newer level cancels the check
+    setTimeout(() => { const early = BT.last.resistance; setTimeout(() => {
+      const got = BT.last.resistance; if (run !== BT.run || got === undefined || got !== early || got === before && got !== cmd || Math.abs(got - cmd) > 1) return;
+      BT.offset = cmd - got; const fix = within(level + BT.offset); if (got !== level && fix !== cmd) send(fix);
+    }, 1000); }, 4000);
   }
   const btApi = (path, body) => { if (path.startsWith('/data')) return { connected: BT.connected, next: 0, samples: BT.samples.splice(0) }; if (path === '/resistance') btResistance(body.level); return {}; };
   async function btOpen(dev) {
@@ -2499,6 +2505,7 @@ const STATIONS = { af: 'https://stream.rcs.revma.com/3zudpqfxh0cwv', oe1: 'https
     $('rdState').textContent = ''; if ($('optRadio').checked) radio(true);       // before the first await: browsers start sound only straight after a click
     PHYS.m = clamp(+$('rdWeight').value || 88, 30, 200); R.refP = clamp(+$('rdPower').value || 150, 30, 500); R.spread = clamp((+$('rdSpread').value || 0) / 100, 0, 0.4);
     const urlQ = new URLSearchParams(location.search), atP = urlQ.get('at'), camP = urlQ.get('cam');
+    if (urlQ.get('circle') === '1') $('optCircle').checked = true;                  // ?circle=1: the camera circles the rider (as with key R)
     let s0 = 0;
     if (atP) {
       if (/^\d+(\.\d+)?$/.test(atP)) s0 = clamp(+atP, 0, LEN - 10);
@@ -2844,7 +2851,7 @@ const SFX = (() => {
     const vj = ok && wp.jet && (inView(wp.jet) || camera.position.distanceTo(wp.jet) < 0.9) ? vol(wp.jet, k_range.jet) : 0; loops.jet.gain      /* close to the basin it is heard without looking at it */
       .setTargetAtTime(0.3 * vj, tt, 0.3);
     if (Math.max(vl, vr, vj) > 0.08) duck(0.6);
-    { const want = !ok || ctx.state !== 'running' ? 1 : tt < loudUntil ? 0.4 : tt < hoofUntil ? 0.75 : 1; level += (want - level) * (want < level ? 0.15 : 0.03); RIDE.radioLevel(waltzing ? 0 : level); }      // down fast, back up slowly
+    { const want = !ok || ctx.state !== 'running' ? 1 : tt < loudUntil ? 0.4 : tt < hoofUntil ? 0.75 : 1; level += (want - level) * (want < level ? 0.15 : 0.03); RIDE.radioLevel(waltzing || TV_SOUND ? 0 : level); }      // down fast, back up slowly
     if (vj > 0.02 && t > tSplash) { tSplash = t + 0.08 + Math.random() * 0.3; noise(tt, 0.25 + Math.random() * 0.3, 2500 + Math.random() * 2500, 0.45 * vj, 'bandpass'); }      // splashes
     if (vj > 0.02 && t > tPlip) { tPlip = t + 0.03 + Math.random() * 0.11;                                                     // single drops falling into the basin: the babble
       const o = ctx.createOscillator(), g = ctx.createGain(), f0 = 500 + Math.random() * 1300; o.type = 'sine'; o.frequency.setValueAtTime(f0, tt); o.frequency.exponentialRampToValueAtTime(f0 * 2.1, tt + 0.05);
@@ -2977,7 +2984,7 @@ const BLIMP = (() => { try {
 
   /* Passages of the lane with something overhead, measured from the drawn triangles (measure again if the route changes): [x, u of the entrance (m), length (m), free height (m)].
    * Before each one the ship and its screen shrink until they fit under it, the screen staying 2.6 m above the lane, and they grow again behind it; a warp sound goes with both. */
-  const PASS = [[1010, 244, 12, 5.8], [-59, 1472, 46, 8.0], [-141, 1396, 18, 5.6], [-312, 1245, 18, 7.0]];
+  const PASS = [[1010, 244, 12, 5.8], [-59, 1472, 46, 8.0], [-141, 1396, 18, 5.6], [-312, 1245, 18, 7.0], [1862, 2767, 56, 6.5], [2111, 2537, 18, 6.0]];
   let spans = null, small = 1, inside = false;
   const fit = (s, dt) => {
     if (!spans) { const R0 = RIDE.route; spans = PASS.map(([x, u, len, h]) => { let best = 0, d = 1e9; for (let i = 0; i < R0.RX.length; i++) { const e = (R0.RX[i] - x / 100) ** 2 + (R0.RU[i] - u / 100) ** 2; if (e < d) { d = e; best = i; } }

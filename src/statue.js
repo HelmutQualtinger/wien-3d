@@ -116,4 +116,15 @@ BUILD.assange = (G, S, L) => {
     for (let i = 0; i < Math.round(120 * fine); i++) { const a = (r() * 2 - 1) * Math.PI, v0 = 0.35 + r() * 0.5, v1 = Math.abs(a) > 1.4 ? -0.0 + r() * 0.2 : 0.03 + r() * 0.25, w = 0.0007 + r() * 0.0011, da = (r() - 0.5) * 0.14, P = [];
       for (let j = 0; j <= 6; j++) { const t = j / 6; P.push([...hairAt(a + da * t * t, v0 + (v1 - v0) * t, 0.0004 + 0.0014 * Math.sin(t * Math.PI)), w * Math.sin(0.3 + t * 2.6), w * 0.8]); } hd(P, { seg: 5, sub: 2 }); } }
   F.traverse(o => { if (o.isMesh) o.receiveShadow = false; });                              // at this size its own shadows only speckle it
+  /* at the foot of the chair a screen with a video: still picture and play symbol, a click opens the video in a tab of its own (clickGo in page.html).
+   * The uploader does not allow embedding, so it cannot play on the screen itself. Metres of the sight. */
+  { const cv = document.createElement('canvas'); cv.width = 640; cv.height = 360; const g = cv.getContext('2d'), tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+    const draw = img => { g.fillStyle = '#10141c'; g.fillRect(0, 0, 640, 360); if (img) g.drawImage(img, 0, 0, 640, 360);
+      g.fillStyle = 'rgba(0,0,0,0.65)'; g.beginPath(); g.arc(320, 172, 54, 0, Math.PI * 2); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(303, 142); g.lineTo(303, 202); g.lineTo(355, 172); g.closePath(); g.fill();
+      g.fillStyle = 'rgba(0,0,0,0.75)'; g.fillRect(0, 306, 640, 54); g.fillStyle = '#fff'; g.font = '600 27px system-ui, sans-serif'; g.textAlign = 'center'; g.fillText('Julian Assange · London, 19.08.2012 · YouTube', 320, 342); tex.needsUpdate = true; };
+    draw(); const img = new Image(); img.crossOrigin = 'anonymous'; img.onload = () => draw(img); img.src = 'https://i.ytimg.com/vi/VvrLTBvWpd8/mqdefault.jpg';
+    const frame = new THREE.MeshStandardMaterial({ color: 0x15171a, roughness: 0.4, metalness: 0.6 });
+    box(G, 9.0, 5.25, 0.3, frame, 0, 0.9, 2.5); for (const x of [-3.3, 3.3]) { box(G, 0.27, 0.9, 0.27, frame, x, 0, 2.5); box(G, 0.42, 0.12, 1.8, frame, x, 0, 2.5); }
+    const screen = put(G, new THREE.PlaneGeometry(8.52, 4.8), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }), 0, 3.525, 2.665);
+    screen.userData.video = 'https://www.youtube.com/watch?v=VvrLTBvWpd8'; screen.castShadow = false; screen.receiveShadow = false; }
 };

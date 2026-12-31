@@ -10,7 +10,8 @@
     const r = cv.getBoundingClientRect(); nd.set((at.clientX - r.left) / r.width * 2 - 1, 1 - (at.clientY - r.top) / r.height * 2); ray.setFromCamera(nd, camera); const o = ray.ray.origin.clone();
     ray.ray.applyMatrix4(inv.copy(content.matrixWorld).invert()); if (!ray.ray.intersectBox(box, hit)) return false;
     const d = content.localToWorld(hit).distanceTo(o); if (d > 8) return false;                                   // from 800 m on it is only a dot
-    const h = pickPoint(at); return !h || h.distance > d - 0.02; };                                               // no house in front of it
+    const h = pickPoint(at); cv.style.cursor = h && h.object.userData.video ? 'pointer' : ''; if (h && h.object.userData.video) return false;        // over the screen: no card
+    return !h || h.distance > d - 0.02; };                                               // no house in front of it
   const look = () => { const on = over(); if (on) { const w = Math.min(330, innerWidth - 16), h = card.offsetHeight || 300, x = at.clientX + 18; card.style.left = Math.max(8, x + w > innerWidth - 8 ? at.clientX - w - 18 : x) + 'px'; card.style.top = Math.max(8, Math.min(innerHeight - h - 8, at.clientY - h / 2)) + 'px'; } card.hidden = !on; };
   for (const n of ['pointermove', 'pointerdown', 'pointerup']) cv.addEventListener(n, e => { at = { clientX: e.clientX, clientY: e.clientY, type: e.pointerType }; });
   cv.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') at = null; });

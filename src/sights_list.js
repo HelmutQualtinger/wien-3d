@@ -54,6 +54,11 @@ const LANDMARKS = [
   { key: 'palmen', name: 'Palmenhaus (Burggarten)', dist: 0.95, h: 0.07, turn: 0.35, el: 0.16, solid: 0, at: [-20, 4] },
   { key: 'mozart', name: 'Mozart-Denkmal (Burggarten)', dist: 0.24, h: 0.043, turn: 0.35, el: 0.12, solid: 0 },
   { key: 'corps', name: 'Corps de Logis (Weltmuseum, Musikinstrumente)', dist: 1.5, h: 0.18, turn: 0.45, el: 0.22, solid: 30 },
+  { key: 'riesen', name: 'Wiener Riesenrad (Prater)', dist: 1.35, h: 0.3, turn: 0.45, el: 0.12, solid: 0 },
+  { key: 'pturm', name: 'Praterturm', dist: 2.0, h: 0.55, turn: 0.2, el: 0.05, solid: 0 },
+  { key: 'wurstel', name: 'Wurstelprater', dist: 3.2, h: 0.04, turn: 0.6, el: 0.45, solid: 0 },
+  { key: 'bahnhof', name: 'Bahnhof Praterstern', dist: 1.6, h: 0.1, turn: 0.35, el: 0.28, solid: 0 },
+  { key: 'tegett', name: 'Tegetthoff-Säule (Praterstern)', dist: 0.45, h: 0.09, turn: 0.4, el: 0.15, solid: 0 },
   { key: 'synag', name: 'Synagoge (Stadttempel)', dist: 0.22, h: 0.055, turn: 1.32, el: 0, solid: 0, at: [7, -2] }];
 /* metres in the frame of a sight -> x, u in units */
 const SITE_AT = (key, lx, lz) => { const s = DATA.sites[key], b = s.b * Math.PI / 180, c = Math.cos(b), n = Math.sin(b); return [(s.x - lx * c + lz * n) / 100, (s.u + lx * n + lz * c) / 100]; };

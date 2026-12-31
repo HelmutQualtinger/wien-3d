@@ -1,6 +1,6 @@
 # Wien, Innere Stadt: 3D-Modell mit Ergometer-Rennen
 
-Three.js-Modell der Wiener Innenstadt bis zur Zweierlinie, nach Süden erweitert bis zum Belvedere. Aufbau, Bedienung und Rennmodus wie `../vegas.html`.
+Three.js-Modell der Wiener Innenstadt bis zur Zweierlinie, nach Süden erweitert bis zum Belvedere, nach Osten über den Donaukanal bis in den Prater. Aufbau, Bedienung und Rennmodus wie `../vegas.html`.
 
 ## Ansichten
 
@@ -22,6 +22,8 @@ Danach `http://127.0.0.1:8231/wien.html` öffnen. three.js wird von unpkg gelade
 | Parameter | Wirkung |
 |---|---|
 | `?ride=sim` | Rennen als Simulation, auch wenn ein Ergometer erreichbar ist |
+| `?circle=1` | Die Kamera umkreist den Fahrer (wie Taste R) |
+| `?at=5350` | Die Fahrt beginnt bei diesem Streckenmeter (5350: vor der Tegetthoff-Säule) |
 | `?night=1` | Nachtansicht |
 | `?speed=3600` | Zeitraffer des Himmels in Sekunden pro Sekunde: 60, 600 oder 3600 (1 h/s); schaltet die Zeitsteuerung des Himmels ein |
 | `?slogan=Servus//Wien` | Das Feuerwerk am Rathausplatz schreibt diesen Text in Schreibschrift in den Himmel, Zeile für Zeile von links nach rechts; `//` trennt die Zeilen, die erste steht oben (höchstens 6 Zeilen zu 60 Zeichen). Schrift: Great Vibes (SIL OFL). Derselbe Text steht dann in Gold auf Rot auf den vier FPÖ-Fahnen (Parlament, Stephansdom, Bundeskanzleramt, Präsidentschaftskanzlei) |
@@ -34,10 +36,11 @@ Beim Feuerwerk am Rathausplatz erklingt der Donauwalzer (An der schönen blauen 
 
 - Kleine Neugasse (4. Bezirk) bis zum Mittersteig: Häuser mit Höhen, Stockwerken und Baujahr aus den Daten der Stadt Wien (data.wien.gv.at, CC BY 4.0); einzelne Fassaden nach Fotos, die übrigen zeittypisch.
 
-- 5.256 Gebäude aus OpenStreetMap mit prozeduralen Fassaden (Gründerzeit, Jugendstil, modern), dazu Straßen, Straßenbahngleise, Bäume, Wasser und Gelände.
-- 29 eigene Modelle der Sehenswürdigkeiten auf den OSM-Grundrissen.
-- Donaukanal und offener Wienfluss mit Ufermauern, darüber 18 Brücken und Stege aus den OSM-Daten.
-- Rundkurs von 15,09 km auf gelber Spur, 164 bis 194 m Seehöhe, steilste 100 m 5,6 %. An der Wienzeile führt er bis zur Station Pilgramgasse (rechte Wienzeile hin, über die Pilgrambrücke, linke Wienzeile zurück).
+- 7.167 Gebäude aus OpenStreetMap mit prozeduralen Fassaden (Gründerzeit, Jugendstil, modern), dazu Straßen, Straßenbahngleise, Bäume, Wasser und Gelände.
+- 58 eigene Modelle der Sehenswürdigkeiten auf den OSM-Grundrissen.
+- Donaukanal und offener Wienfluss mit Ufermauern, darüber 19 Brücken und Stege aus den OSM-Daten.
+- Prater: Riesenrad, Praterturm, Wurstelprater mit 94 Fahrgeschäften (24 an den Plätzen aus OpenStreetMap, die Formen frei gestaltet), der Wald an der Hauptallee, Bahnhof Praterstern mit der Bahn nach Norden und die Tegetthoff-Säule.
+- Rundkurs von 19,21 km auf gelber Spur, 159 bis 194 m Seehöhe, steilste 100 m 5,6 %. An der Wienzeile führt er bis zur Station Pilgramgasse (rechte Wienzeile hin, über die Pilgrambrücke, linke Wienzeile zurück). Über die Praterstraße geht es zum Praterstern, die Hauptallee hinunter, durch den Wurstelprater am Praterturm und Riesenrad vorbei und über die Aspernbrücke zurück.
 
 ## Rennen
 
@@ -47,6 +50,7 @@ Fahrphysik und Widerstandsregel sind unverändert aus `vegas.html` übernommen.
 ## Neu bauen
 
 ```bash
+python3 -I tools/splice_prater.py data_raw/osm_all.json route_raw.json                                       # Praterschleife (nur auf einer Strecke ohne sie)
 python3 -I tools/build_data.py data_raw/osm_all.json data_raw/terrain_tiles route_raw.json wien_data.json   # braucht numpy, Pillow, shapely
 python3 tools/build_page.py                                                                               # erzeugt wien.html
 python3 -I tools/check_route.py wien_data.json                                                            # Spur gegen die Daten
