@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wien 3D als App</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<meta name="theme-color" content="#3a1216">
+<style>
+body { margin: 0; background: #3a1216; color: #f6eee0; font: 16px/1.5 system-ui, sans-serif; }
+main { max-width: 34rem; margin: 0 auto; padding: 24px 20px 48px; text-align: center; }
+img { width: 160px; height: 160px; border-radius: 32px; }
+section { text-align: left; } h2 { font-size: 1.05rem; color: #f0c85a; margin: 24px 0 4px; }
+button, a.open { display: inline-block; margin: 8px 6px; padding: 12px 22px; border: 0; border-radius: 8px; font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; }
+button { background: #f0c85a; color: #3a1216; } a.open { border: 1px solid #f0c85a; color: #f0c85a; }
+</style>
+</head>
+<body>
+<main>
+<img src="icons/icon-512.png" alt="Wiener Wappen">
+<h1>Wien Innenstadt 3D</h1>
+<p>Die 3D-Stadt mit Ergometer-Rennen als App. Kostenlos, ohne App-Store.</p>
+<button id="install" type="button" hidden>App installieren</button>
+<a class="open" href="wien.html">Im Browser öffnen</a>
+<p id="state" aria-live="polite"></p>
+<section>
+<h2>Android (Chrome)</h2>
+<p>„App installieren“ antippen, oder im Menü ⋮ „App installieren“ bzw. „Zum Startbildschirm hinzufügen“ wählen.</p>
+<h2>iPhone und iPad (Safari)</h2>
+<p>Teilen-Symbol antippen, dann „Zum Home-Bildschirm“. Ein Bluetooth-Ergometer lässt sich auf iPhone und iPad nicht koppeln; das Rennen läuft dort als Simulation.</p>
+<h2>Mac (Safari oder Chrome)</h2>
+<p>Safari: Ablage → „Zum Dock hinzufügen“. Chrome: „App installieren“ oder das Installationssymbol in der Adresszeile. Für das Bluetooth-Ergometer Chrome verwenden.</p>
+<h2>Ohne Netz</h2>
+<p>Die App nach der Installation einmal mit Netz starten, dann läuft sie auch offline. Radio, Video und Wetter brauchen Netz.</p>
+<h2>English</h2>
+<p>Android: install from Chrome's menu. iPhone/iPad: Safari → Share → Add to Home Screen. Mac: Safari → File → Add to Dock, or Chrome → Install app.</p>
+</section>
+</main>
+<script>
+const btn = document.getElementById('install'), state = document.getElementById('state'); let ask = null;
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(() => { state.textContent = 'Offline-Dateien sind gespeichert.'; });
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; btn.hidden = false; });
+btn.onclick = async () => { await ask.prompt(); btn.hidden = true; };
+addEventListener('appinstalled', () => { btn.hidden = true; state.textContent = 'Installiert.'; });
+</script>
+</body>
+</html>

@@ -33,6 +33,10 @@ Danach `http://127.0.0.1:8231/wien.html` öffnen. three.js wird von unpkg gelade
 
 Beim Feuerwerk am Rathausplatz erklingt der Donauwalzer (An der schönen blauen Donau, Johann Strauss; Aufnahme der United States Marine Band, gemeinfrei, über Wikimedia Commons), sobald man einmal geklickt hat; das Radio schweigt solange. Abschalten mit dem Haken „Sound effects“.
 
+## Als App
+
+https://helmutqualtinger.github.io/wien-3d/app.html installiert die Seite auf Android, iPhone, iPad und Mac (`manifest.webmanifest`, `sw.js`). Nach dem ersten Start mit Netz läuft sie offline; Radio, Video und Wetter brauchen Netz. Web Bluetooth (Ergometer) gibt es auf iPhone und iPad nicht.
+
 ## Inhalt
 
 - Kleine Neugasse (4. Bezirk) bis zum Mittersteig: Häuser mit Höhen, Stockwerken und Baujahr aus den Daten der Stadt Wien (data.wien.gv.at, CC BY 4.0); einzelne Fassaden nach Fotos, die übrigen zeittypisch.

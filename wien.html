@@ -4,7 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Wien Innenstadt 3D</title>
-<link rel="icon" href="data:,">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="theme-color" content="#3a1216">
+<script>if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});      // the installed app works offline (app.html)</script>
 <meta name="description" content="3D model of the inner city of Vienna up to the Zweierlinie, with an ergometer race, day and night.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Wien Innenstadt 3D">
@@ -90,7 +94,7 @@
   #rideHud { position: fixed; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 6; padding: 8px 12px; border-radius: 6px; background: var(--panel-bg); color: var(--panel-fg);
     font: 13px/1.4 system-ui, sans-serif; backdrop-filter: blur(4px); width: max-content; max-width: min(560px, calc(100vw - 24px)); cursor: move; user-select: none; touch-action: none; }
   #rideHud[hidden] { display: none; }
-  #rideHud .rvals { display: grid; grid-template-columns: repeat(7, auto); gap: 0 9px; justify-content: space-between; }
+  #rideHud .rvals { display: grid; grid-template-columns: repeat(8, auto); gap: 0 9px; justify-content: space-between; }
   #rideHud .rvals div { text-align: center; } #rideHud .rvals b { display: block; font-size: 16px; line-height: 1.2; font-variant-numeric: tabular-nums; }
   #rideHud .rvals div:nth-child(2) b { font-size: 21px; line-height: 1.05; }
   #rideHud .rvals span { font-size: 9.5px; color: var(--panel-muted); white-space: nowrap; }
@@ -251,7 +255,7 @@ addEventListener('keydown', e => { if (!window.__started && document.getElementB
 <div id="fps">– fps</div>
 <div id="rideHud" hidden>
   <div class="rvals">
-    <div><b id="rhSpeed">0</b><span>km/h</span></div><div><b id="rhPower">0</b><span>W (3 s)</span></div><div><b id="rhCad">0</b><span>rpm</span></div>
+    <div><b id="rhSpeed">0</b><span>km/h</span></div><div><b id="rhPower">0</b><span>W (3 s)</span></div><div><b id="rhCad">0</b><span>rpm</span></div><div><b id="rhHr">&ndash;</b><span>pulse</span></div>
     <div><b id="rhGrade">0.0</b><span>gradient %</span></div><div><b id="rhRes">&ndash;</b><span>resistance</span></div>
     <div><b id="rhDist">0.0</b><span id="rhTot">km</span></div><div><b id="rhTime">0:00</b><span>time</span></div>
   </div>
@@ -5955,6 +5959,7 @@ const STATIONS = { af: 'https://stream.rcs.revma.com/3zudpqfxh0cwv', oe1: 'https
   function hud() {
     const you = riders[0], g = at(GR, you.s);
     $('rhSpeed').textContent = (you.v * 3.6).toFixed(1); $('rhPower').textContent = Math.round(you.Pavg); $('rhCad').textContent = Math.round(R.demo ? Math.max(0, Math.min(110, 70 + 0.12 * (you.P - 150))) * (you.v > 0.2) : R.cad);
+    $('rhHr').textContent = !R.demo && R.hr > 0 ? R.hr : '–';      // only what a strap or the ergometer measures
     $('rhGrade').textContent = (g * 100).toFixed(1); $('rhRes').textContent = R.demo || R.res == null ? '–' : `${R.res}`;
     $('rhDist').textContent = (you.s / 1000).toFixed(2); $('rhTot').textContent = `${tr('of')} ${(LEN / 1000).toFixed(1)} km`; $('rhTime').textContent = fmtT(R.t);
     const order = riders.slice().sort((a, b) => b.s - a.s);

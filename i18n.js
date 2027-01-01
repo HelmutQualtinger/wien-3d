@@ -111,6 +111,7 @@
     ['Speedometer', 'Tachometer', 'Tachimetro', 'Compteur de vitesse', 'Спидометр'],
     ['W (3 s)', 'W (3 s)', 'W (3 s)', 'W (3 s)', 'Вт (3 с)'],
     ['rpm', 'U/min', 'giri/min', 'tr/min', 'об/мин'],
+    ['pulse', 'Puls', 'battito', 'pouls', 'пульс'],
     ['gradient %', 'Steigung %', 'pendenza %', 'pente %', 'уклон %'],
     ['resistance', 'Widerstand', 'resistenza', 'résistance', 'сопротивление'],
     ['time', 'Zeit', 'tempo', 'temps', 'время'],
