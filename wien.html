@@ -4700,6 +4700,7 @@ renderer.domElement.addEventListener('pointermove', e => {
   if (touches.has(e.pointerId)) touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (pinch && touches.size === 2) {
     const now = pinchState(), far = Math.max(0.1, altitude());
+    if (RIDE.on) { RIDE.zoom(pinch.d / Math.max(1, now.d)); pinch = now; return; }
     slide(now.x - pinch.x, now.y - pinch.y, far);
     moveBy(new THREE.Vector3(0, 0, -1).applyEuler(new THREE.Euler(nav.pitch, nav.yaw, 0, 'YXZ')).multiplyScalar((now.d - pinch.d) * 0.004 * (0.03 + Math.max(0, altitude()) * 0.6)));
     pinch = now; return;
@@ -4744,6 +4745,7 @@ renderer.domElement.addEventListener('contextmenu', e => {
 });
 renderer.domElement.addEventListener('wheel', e => {      // zoom = move along the view direction
   e.preventDefault(); nav.fly = null; nav.aim = null;
+  if (RIDE.on) { RIDE.zoom(Math.exp(e.deltaY * (e.ctrlKey ? 0.01 : 0.0015))); return; }      // during the ride: camera distance
   const step = -e.deltaY * (e.ctrlKey ? 0.01 : 0.0018) * (0.03 + Math.max(0, altitude()) * 0.6);
   const dir = new THREE.Vector3(0, 0, -1).applyEuler(new THREE.Euler(nav.pitch, nav.yaw, 0, 'YXZ'));
   moveBy(dir.multiplyScalar(step));
@@ -5654,7 +5656,7 @@ const RIDE = (() => {
     .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
 
   /* ---- ride state ---- */
-  const R = { log: [], kj: 0, logT: 0, on: false, paused: false, started: false, demo: true, t: 0, cam: 0, refP: 150, spread: 0.1, power: 0, cad: 0, res: null, hr: 0, seen: 0, next: 0, sent: null, lastSend: 0, timer: null, camPos: null, camLook: null, hudT: 0, finished: false, simV: 25 / 3.6, liveV: 0, camA: null };
+  const R = { zoom: 1, log: [], kj: 0, logT: 0, on: false, paused: false, started: false, demo: true, t: 0, cam: 0, refP: 150, spread: 0.1, power: 0, cad: 0, res: null, hr: 0, seen: 0, next: 0, sent: null, lastSend: 0, timer: null, camPos: null, camLook: null, hudT: 0, finished: false, simV: 25 / 3.6, liveV: 0, camA: null };
   const banner = msg => { const b = $('rideBanner'); b.hidden = !msg; b.textContent = msg ? tr(msg) : ''; };
   const toDemo = () => { if (!R.demo) { R.demo = true; R.simV = R.liveV; } };      // ergometer lost: go on at the speed of the last data (not the one after coasting without power); only on the change, so the arrow keys keep working
   async function livePoll() {
@@ -5890,7 +5892,7 @@ const STATIONS = { af: 'https://stream.rcs.revma.com/3zudpqfxh0cwv', oe1: 'https
     }
     /* the drone views (all but the rider's eyes), where the drone, or its view of the rider, would meet a building or a tree: first down to the middle of the yellow lane,
      * 6 m behind the rider at eye height; only if something stands even there does it climb. Back out again after 1.5 s of free air. */
-    if (cam !== 4 && cam !== 6) {
+    if (cam !== 4 && cam !== 6 && !(cam >= 1 && cam <= 3) && Math.abs(R.zoom - 1) <= 0.05) {
       const ahead = you.v * 0.01, fx = Math.cos(R.camA), fz = Math.sin(R.camA);
       let hit = COLL.blocked(px, -pz, py + 0.02, 0.005) > 0;                         // the rider is in a passage
       for (const tau of [0, 0.8, 1.6]) {                                             // where the drone is now and where it will be in a moment (s)
@@ -5906,12 +5908,22 @@ const STATIONS = { af: 'https://stream.rcs.revma.com/3zudpqfxh0cwv', oe1: 'https
         tmpPos.lerp(new THREE.Vector3(bx, y, bz), R.dodge); tmpLook.lerp(new THREE.Vector3(px, py + 0.014, pz), R.dodge);
       }
     }
+    /* the distance chosen with the wheel or two fingers, and the three far views: they keep their distance and rise over what is in the way */
+    const wheel = cam === 4 ? 1 : R.zoom, farView = cam >= 1 && cam <= 3 || Math.abs(wheel - 1) > 0.05;
+    if (wheel !== 1) tmpPos.sub(tmpLook).multiplyScalar(wheel).add(tmpLook);
+    if (farView && cam !== 4) {
+      tmpPos.y = Math.max(tmpPos.y, roadY(tmpPos.x, -tmpPos.z) + 0.012);
+      let lift = 0;
+      for (; lift < 1.2; lift += 0.04) if ([0.25, 0.4, 0.55, 0.7, 0.85, 1].every(f => !obstacleTop(px + (tmpPos.x - px) * f, -(pz + (tmpPos.z - pz) * f), py + (tmpPos.y + lift - py) * f, 0.005))) break;
+      R.lift = R.lift === undefined ? lift : R.lift + (lift - R.lift) * (1 - Math.exp(-dt * (lift > R.lift ? 3 : 0.6)));
+      tmpPos.y += R.lift; R.dodge = 0;
+    } else R.lift = undefined;
     const rkLook = null;
     if (rkLook) tmpLook.copy(rkLook);
     if (!R.camPos) { R.camPos = tmpPos.clone(); R.camLook = tmpLook.clone(); } else { R.camPos.lerp(tmpPos, cam === 0 ? 1 - Math.exp(-dt * 9) : k); R.camLook.lerp(tmpLook, rkLook ? 1 - Math.exp(-dt * 3) : k); }
     if (cam === 6) R.dodge = 0; else if (cam !== 4 && !(R.dodge > 0.5)) for (let n = 0; n < 4; n++) { const top = obstacleTop(R.camPos.x, -R.camPos.z, R.camPos.y, 0.006); if (!top) break; R.camPos.y = top + 0.012; }      // never inside anything
     camera.position.copy(content.localToWorld(R.camPos.clone())); camera.lookAt(content.localToWorld(R.camLook.clone()));
-    const wide = cam >= 1 && cam <= 3; camera.near = wide ? 0.02 : 0.012; camera.far = rkLook ? 400 : wide ? 100 : 60; camera.updateProjectionMatrix();     // near 1.2 m (the chase cameras are further from the riders), far 6 km: a longer range would leave too little depth precision for the lane on the asphalt
+    const wide = cam >= 1 && cam <= 3; camera.near = wide ? 0.02 : 0.012; camera.far = rkLook ? 400 : wide || R.zoom > 1.5 ? 100 : 60; camera.updateProjectionMatrix();     // near 1.2 m (the chase cameras are further from the riders), far 6 km: a longer range would leave too little depth precision for the lane on the asphalt
     const dir = new THREE.Vector3(); camera.getWorldDirection(dir); nav.yaw = Math.atan2(-dir.x, -dir.z); nav.pitch = Math.asin(clamp(dir.y, -1, 1));
     R.hudT -= dt; if (R.hudT <= 0) { R.hudT = 0.25; hud(); }
   }
@@ -5927,7 +5939,7 @@ const STATIONS = { af: 'https://stream.rcs.revma.com/3zudpqfxh0cwv', oe1: 'https
     $('rhOrder').innerHTML = [0, 1].map(k => `<tr>${cell(k)}<td class="sp"></td>${cell(k + 2)}<td class="sp"></td>${cell(k + 4)}</tr>`).join('');      // three columns side by side: places 1-2, 3-4 and 5
   }
   if (new URLSearchParams(location.search).has('ride')) window.addEventListener('wienstart', () => setTimeout(start, 300));
-  return { get on() { return R.on; }, radioLevel(v) { const k = Math.max(0, Math.min(1, v)); player.muted = k === 0; if (Math.abs(player.volume - k) > 0.005) player.volume = k; }, get music() { return !player.paused && player.readyState > 2; }, get finished() { return R.on && R.finished; }, step: stepRide, stop, start, LEN, lead: () => ({ you: riders[0].s, first: Math.max(...riders.map(r => r.s)) }), board: () => riders.slice().sort((a, b) => b.s - a.s).map(r => ({ name: tr(r.name), col: r.col, you: r === riders[0], gap: (r.s - riders[0].s) / Math.max(riders[0].v, 1) })), spots: () => riders.map(r => ({ s: r.s, col: r.col, you: r === riders[0] })), route: { RX, RU, RY, GR } };
+  return { zoom(f) { R.zoom = clamp(R.zoom * f, 0.5, R.cam >= 1 && R.cam <= 3 ? 3 : 12); }, get on() { return R.on; }, radioLevel(v) { const k = Math.max(0, Math.min(1, v)); player.muted = k === 0; if (Math.abs(player.volume - k) > 0.005) player.volume = k; }, get music() { return !player.paused && player.readyState > 2; }, get finished() { return R.on && R.finished; }, step: stepRide, stop, start, LEN, lead: () => ({ you: riders[0].s, first: Math.max(...riders.map(r => r.s)) }), board: () => riders.slice().sort((a, b) => b.s - a.s).map(r => ({ name: tr(r.name), col: r.col, you: r === riders[0], gap: (r.s - riders[0].s) / Math.max(riders[0].v, 1) })), spots: () => riders.map(r => ({ s: r.s, col: r.col, you: r === riders[0] })), route: { RX, RU, RY, GR } };
 })();
 
 await bootStep(86, 87, 0.1);
