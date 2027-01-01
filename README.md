@@ -23,6 +23,7 @@ Danach `http://127.0.0.1:8231/wien.html` öffnen. three.js wird von unpkg gelade
 |---|---|
 | `?ride=sim` | Rennen als Simulation, auch wenn ein Ergometer erreichbar ist |
 | `?circle=1` | Die Kamera umkreist den Fahrer (wie Taste R) |
+| `?smart=1` | Smarte Kamera (wie Taste S während der Fahrt oder der Schalter im Fenster „Ansicht“): mindestens 25 m hinter dem Fahrer und rund 12 m hoch, Fahrer in der Bildmitte, der Zeppelin mit der Rangliste voraus im Bild; bei nachgebauten Sehenswürdigkeiten schwenkt sie zur Seite und verweilt |
 | `?at=5350` | Die Fahrt beginnt bei diesem Streckenmeter (5350: vor der Tegetthoff-Säule) |
 | `?night=1` | Nachtansicht |
 | `?speed=3600` | Zeitraffer des Himmels in Sekunden pro Sekunde: 60, 600 oder 3600 (1 h/s); schaltet die Zeitsteuerung des Himmels ein |

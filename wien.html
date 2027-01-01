@@ -199,6 +199,7 @@ addEventListener('keydown', e => { if (!window.__started && document.getElementB
     <label style="padding-left:22px"><select id="optStation" aria-label="Radio station"><option value="af">AUSTRIA FIRST (FPÖ)</option><option value="oe1">ORF Ö1</option><option value="wien">ORF Radio Wien</option><option value="oe3">ORF Hitradio Ö3</option><option value="falco">Falco Radio (laut.fm)</option></select></label>
     <label><input type="checkbox" id="optPanther" checked> Lipizzaner follow the rider (ride)</label>
     <label><input type="checkbox" id="optCircle"> Camera circles the rider (ride, key R)</label>
+    <label><input type="checkbox" id="optSmart"> Smart camera: high behind the rider, dwells on the sights (ride, key S)</label>
     <label><input type="checkbox" id="optFisheye"> Fisheye lens (magnified centre, compressed edges, about 90&deg;)</label>
   </fieldset>
     <h2>Sky</h2>
@@ -360,7 +361,7 @@ addEventListener('keydown', e => { if (!window.__started && document.getElementB
   document.getElementById('helpBtn').addEventListener('click', () => { help.hidden = !help.hidden; if (!help.hidden) { help.classList.remove('min'); help.querySelector('.fpMin').innerHTML = '&ndash;'; help.style.zIndex = ++z; } });
   help.querySelector('.fpClose').addEventListener('click', () => { help.hidden = true; });
   // display and ride settings: restored after the page script has attached its handlers (DOMContentLoaded), URL switches win
-  const IDS = ['optShadows', 'optFx', 'optStreets', 'optLabels', 'optTraffic', 'optSound', 'optRadio', 'optStation', 'optPanther', 'optCircle', 'optFisheye', 'optNight', 'optFlicker', 'optMessier', 'optPollution', 'skySpeed', 'rdWeight', 'rdPower', 'rdSpread', 'rdResLo', 'rdResHi'];
+  const IDS = ['optShadows', 'optFx', 'optStreets', 'optLabels', 'optTraffic', 'optSound', 'optRadio', 'optStation', 'optPanther', 'optCircle', 'optSmart', 'optFisheye', 'optNight', 'optFlicker', 'optMessier', 'optPollution', 'skySpeed', 'rdWeight', 'rdPower', 'rdSpread', 'rdResLo', 'rdResHi'];
   const URLWINS = { optNight: 'night', optFisheye: 'fisheye', skySpeed: 'speed' }, q = new URLSearchParams(location.search);
   document.addEventListener('DOMContentLoaded', () => {
     for (const id of IDS) {
@@ -5697,6 +5698,7 @@ const STATIONS = { af: 'https://stream.rcs.revma.com/3zudpqfxh0cwv', oe1: 'https
     $('rdState').textContent = ''; if ($('optRadio').checked) radio(true);       // before the first await: browsers start sound only straight after a click
     PHYS.m = clamp(+$('rdWeight').value || 88, 30, 200); R.refP = clamp(+$('rdPower').value || 150, 30, 500); R.spread = clamp((+$('rdSpread').value || 0) / 100, 0, 0.4);
     const urlQ = new URLSearchParams(location.search), atP = urlQ.get('at'), camP = urlQ.get('cam');
+    if (urlQ.get('smart') === '1') $('optSmart').checked = true;
     if (urlQ.get('circle') === '1') $('optCircle').checked = true;                  // ?circle=1: the camera circles the rider (as with key R)
     let s0 = 0;
     if (atP) {
@@ -5744,8 +5746,9 @@ const STATIONS = { af: 'https://stream.rcs.revma.com/3zudpqfxh0cwv', oe1: 'https
   $('optRadio').addEventListener('change', e => radio(e.target.checked));
   $('optStation').addEventListener('change', () => { if ($('optRadio').checked) radio(true); });
   wanted = $('optRadio').checked;
-  $('rhCam').onclick = () => { R.cam = (R.cam + 1) % 6; R.camPos = null; R.ringCam = null; };
-  window.addEventListener('keydown', e => { if (!R.on || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return; if (e.key === 'Escape') stop(); else if (R.demo && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { e.preventDefault(); R.simV = clamp(R.simV + (e.key === 'ArrowUp' ? 1 : -1) * (e.shiftKey ? 5 : 1) / 3.6, 0, 60 / 3.6); } else if (e.key.toLowerCase() === 'p') $('rhPause').onclick(); else if (e.key.toLowerCase() === 'v') $('rhCam').onclick(); });
+  $('rhCam').onclick = () => { if ($('optSmart').checked) $('optSmart').click(); R.cam = (R.cam + 1) % 6; R.camPos = null; R.ringCam = null; };
+  for (const [a, b] of [['optSmart', 'optCircle'], ['optCircle', 'optSmart']]) $(a).addEventListener('change', () => { if ($(a).checked && $(b).checked) $(b).click(); });      // one camera switch at a time
+  window.addEventListener('keydown', e => { if (!R.on || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return; if (e.key === 'Escape') stop(); else if (R.demo && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { e.preventDefault(); R.simV = clamp(R.simV + (e.key === 'ArrowUp' ? 1 : -1) * (e.shiftKey ? 5 : 1) / 3.6, 0, 60 / 3.6); } else if (e.key.toLowerCase() === 'p') $('rhPause').onclick(); else if (e.key.toLowerCase() === 'v') $('rhCam').onclick(); else if (e.key.toLowerCase() === 's' && !e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey) $('optSmart').click(); });      // S flies backwards only without a ride
 
   /* ---- one frame ---- */
   const tmpW = new THREE.Vector3(), mA = new THREE.Matrix4(), fwd = new THREE.Vector3(), up = new THREE.Vector3(), rgt = new THREE.Vector3();
@@ -5863,13 +5866,11 @@ const STATIONS = { af: 'https://stream.rcs.revma.com/3zudpqfxh0cwv', oe1: 'https
     R.sweepT = (R.sweepT || 0) + dt;
     const px = at(RX, s0), pz = -at(RU, s0), py = at(RY, s0);
     const tmpPos = new THREE.Vector3(), tmpLook = new THREE.Vector3(), tmpRk = new THREE.Vector3();
-    const cam = $('optCircle').checked ? 6 : R.cam; if (cam !== 6) R.arcT = 0;      // the circling camera (switch in the View panel, key R) stands in for whichever camera is chosen
-    if (cam === 6) {                                                           // to and fro on an arc of 300 degrees about the rider (40 s there and back), beginning behind; the 60 degrees straight ahead stay free
+    const cam = $('optSmart').checked ? 7 : $('optCircle').checked ? 6 : R.cam; if (cam !== 6) R.arcT = 0; if (cam !== 7) R.smart = null;      // the circling camera (switch in the View panel, key R) stands in for whichever camera is chosen
+    if (cam === 7) smartCam(you, s0, dt, tmpPos, tmpLook);
+    else if (cam === 6) {                                                           // to and fro on an arc of 300 degrees about the rider (40 s there and back), beginning behind; the 60 degrees straight ahead stay free
       R.arcT = (R.arcT || 0) + dt; const a = R.camA + Math.PI + 150 * Math.PI / 180 * Math.sin(R.arcT * TAU / 40), cx = Math.cos(a), cz = Math.sin(a), h = 0.022;
-      let rr = 0.075;                                                          // 7.5 m out, 2.2 m up; where a tree or a house is in the way it goes on circling closer in
-      for (; rr > 0.03; rr -= 0.009) if ([0.6, 0.8, 1].every(f => !obstacleTop(px + cx * rr * f, -(pz + cz * rr * f), py + h, 0.005))) break;
-      R.arcR = R.arcT <= dt ? rr : R.arcR + (rr - R.arcR) * (1 - Math.exp(-dt * (rr < R.arcR ? 6 : 1)));
-      tmpPos.set(px + cx * R.arcR, py + h, pz + cz * R.arcR);
+      tmpPos.set(px + cx * 0.075, py + h, pz + cz * 0.075);                  // 7.5 m out, 2.2 m up
       tmpLook.set(px, py + 0.012, pz);
     } else if (R.cam === 0) {
       const a = R.camA + 0.44 * Math.sin(R.sweepT * TAU / 18) * Math.min(1, R.sweepT / 4), D = 0.09;
@@ -5890,9 +5891,10 @@ const STATIONS = { af: 'https://stream.rcs.revma.com/3zudpqfxh0cwv', oe1: 'https
       const s1 = Math.min(LEN - 0.01, s0 + 15), sb = Math.max(0, s0 - 2); tmpPos.set(at(RX, sb), at(RY, sb) + 0.03, -at(RU, sb));      // 3 m high, 2 m behind: looks over the rider's helmet
       tmpLook.set(at(RX, s1), at(RY, s1) + 0.012, -at(RU, s1));
     }
-    /* the drone views (all but the rider's eyes), where the drone, or its view of the rider, would meet a building or a tree: first down to the middle of the yellow lane,
-     * 6 m behind the rider at eye height; only if something stands even there does it climb. Back out again after 1.5 s of free air. */
-    if (cam !== 4 && cam !== 6 && !(cam >= 1 && cam <= 3) && Math.abs(R.zoom - 1) <= 0.05) {
+    const wheel = cam === 4 ? 1 : cam === 7 ? Math.max(1, R.zoom) : R.zoom, farView = cam === 7 || cam >= 1 && cam <= 3 || Math.abs(wheel - 1) > 0.05;      // the smart camera never comes closer than its 25 m
+    /* the drone views (all but the rider's eyes and the far ones), where the drone, or its view of the rider, would meet a building or a tree: 10 m above the yellow lane,
+     * 6 m behind the rider; low only inside a passage. Back out again after 1.5 s of free air. */
+    if (cam !== 4 && !farView) {
       const ahead = you.v * 0.01, fx = Math.cos(R.camA), fz = Math.sin(R.camA);
       let hit = COLL.blocked(px, -pz, py + 0.02, 0.005) > 0;                         // the rider is in a passage
       for (const tau of [0, 0.8, 1.6]) {                                             // where the drone is now and where it will be in a moment (s)
@@ -5903,13 +5905,13 @@ const STATIONS = { af: 'https://stream.rcs.revma.com/3zudpqfxh0cwv', oe1: 'https
       const want = R.clear < 1.5 ? 1 : 0, d0 = R.dodge || 0;
       R.dodge = !R.camPos ? want : d0 + (want - d0) * (1 - Math.exp(-dt * (want > d0 ? 4 : 0.8)));
       if (R.dodge > 0.001) {
-        const sb = Math.max(0, s0 - 6), bx = at(RX, sb), bz = -at(RU, sb); let y = at(RY, sb) + 0.017;
-        if (COLL.blocked(px, -pz, py + 0.02, 0.005) <= 0) for (let n = 0; n < 4; n++) { const top = obstacleTop(bx, -bz, y, 0.004); if (!top) break; y = top + 0.012; }      // the last resort: over it (not inside a passage, the lane runs through)
+        const sb = Math.max(0, s0 - 6), bx = at(RX, sb), bz = -at(RU, sb); const inside = COLL.blocked(px, -pz, py + 0.02, 0.005) > 0 || COLL.blocked(bx, -bz, at(RY, sb) + 0.017, 0.004) > 0;      // in a passage: stay low, the lane runs through
+        let y = at(RY, sb) + (inside ? 0.017 : 0.1);
+        if (!inside) for (let n = 0; n < 4; n++) { const top = obstacleTop(bx, -bz, y, 0.004); if (!top) break; y = top + 0.012; }      // still in a crown or a roof: higher
         tmpPos.lerp(new THREE.Vector3(bx, y, bz), R.dodge); tmpLook.lerp(new THREE.Vector3(px, py + 0.014, pz), R.dodge);
       }
     }
     /* the distance chosen with the wheel or two fingers, and the three far views: they keep their distance and rise over what is in the way */
-    const wheel = cam === 4 ? 1 : R.zoom, farView = cam >= 1 && cam <= 3 || Math.abs(wheel - 1) > 0.05;
     if (wheel !== 1) tmpPos.sub(tmpLook).multiplyScalar(wheel).add(tmpLook);
     if (farView && cam !== 4) {
       tmpPos.y = Math.max(tmpPos.y, roadY(tmpPos.x, -tmpPos.z) + 0.012);
@@ -5920,12 +5922,34 @@ const STATIONS = { af: 'https://stream.rcs.revma.com/3zudpqfxh0cwv', oe1: 'https
     } else R.lift = undefined;
     const rkLook = null;
     if (rkLook) tmpLook.copy(rkLook);
-    if (!R.camPos) { R.camPos = tmpPos.clone(); R.camLook = tmpLook.clone(); } else { R.camPos.lerp(tmpPos, cam === 0 ? 1 - Math.exp(-dt * 9) : k); R.camLook.lerp(tmpLook, rkLook ? 1 - Math.exp(-dt * 3) : k); }
-    if (cam === 6) R.dodge = 0; else if (cam !== 4 && !(R.dodge > 0.5)) for (let n = 0; n < 4; n++) { const top = obstacleTop(R.camPos.x, -R.camPos.z, R.camPos.y, 0.006); if (!top) break; R.camPos.y = top + 0.012; }      // never inside anything
+    if (!R.camPos) { R.camPos = tmpPos.clone(); R.camLook = tmpLook.clone(); } else { R.camPos.lerp(tmpPos, cam === 0 ? 1 - Math.exp(-dt * 9) : k); R.camLook.lerp(tmpLook, cam === 7 ? 1 : rkLook ? 1 - Math.exp(-dt * 3) : k); }      // the smart camera holds the rider dead centre
+    if (cam !== 4 && !(R.dodge > 0.5)) for (let n = 0; n < 4; n++) { const top = obstacleTop(R.camPos.x, -R.camPos.z, R.camPos.y, 0.006); if (!top) break; R.camPos.y = top + 0.012; }      // never inside anything
     camera.position.copy(content.localToWorld(R.camPos.clone())); camera.lookAt(content.localToWorld(R.camLook.clone()));
     const wide = cam >= 1 && cam <= 3; camera.near = wide ? 0.02 : 0.012; camera.far = rkLook ? 400 : wide || R.zoom > 1.5 ? 100 : 60; camera.updateProjectionMatrix();     // near 1.2 m (the chase cameras are further from the riders), far 6 km: a longer range would leave too little depth precision for the lane on the asphalt
     const dir = new THREE.Vector3(); camera.getWorldDirection(dir); nav.yaw = Math.atan2(-dir.x, -dir.z); nav.pitch = Math.asin(clamp(dir.y, -1, 1));
     R.hudT -= dt; if (R.hudT <= 0) { R.hudT = 0.25; hud(); }
+  }
+  /* The smart camera: at least 25 m behind the rider (in the direction of the street) and 12 m up, looking at the rider, so that the rider stays in the middle and the zeppelin's
+   * leaderboard ahead is in the picture. Near a modelled sight it swings up to 35 degrees to the side, looking across the rider at the sight, and stays with it until it has passed
+   * the sight itself; the distance grows with the swing, so it is still 25 m behind. Units of 100 m. */
+  function smartCam(you, s0, dt, pos, look) {
+    const p = you.bike.g.position, BACK = 0.25, SWING = 35 * Math.PI / 180;
+    let sb = Math.max(0, s0 - 25); while (sb > 0 && Math.hypot(at(RX, sb) - p.x, -at(RU, sb) - p.z) < BACK) sb = Math.max(0, sb - 4);
+    const street = sb > 0 ? Math.atan2(p.z + at(RU, sb), p.x - at(RX, sb)) : R.camA;        // along the chord of the street behind; at the very start the heading
+    const m = R.smart || (R.smart = { a: street, swing: 0, key: null });
+    m.a += Math.atan2(Math.sin(street - m.a), Math.cos(street - m.a)) * (1 - Math.exp(-dt * 1.2));
+    const cx = p.x - Math.cos(m.a) * BACK, cz = p.z - Math.sin(m.a) * BACK;                  // where it would be without a sight
+    const seen = L => { const dx = L.x - p.x, dz = -L.u - p.z, d = Math.hypot(dx, dz), b = Math.atan2(-L.u - cz, L.x - cx) - m.a; return { L, d, b: Math.atan2(Math.sin(b), Math.cos(b)) }; };
+    const inReach = c => c.d < 1.7 && Math.abs(c.b) < 70 * Math.PI / 180;                   // within 170 m of the rider and ahead of the camera
+    const rank = c => c.d * (c.L.key === 'assange' ? 0.4 : 1);                              // the screen at the statue is worth a look from farther off
+    let now = m.key && seen(LANDMARKS.find(L => L.key === m.key)); if (now && !inReach(now)) now = null;
+    for (const L of LANDMARKS) { const c = seen(L); if (inReach(c) && (!now || rank(c) < rank(now) * 0.55)) now = c; }      // it stays with one until another is clearly nearer
+    m.key = now ? now.L.key : null;
+    const want = now ? clamp(now.b * 1.4, -SWING, SWING) : 0;
+    m.swing += (want - m.swing) * (1 - Math.exp(-dt * 0.8));
+    const a = m.a + m.swing, D = BACK / Math.cos(m.swing);
+    pos.set(p.x - Math.cos(a) * D, 0, p.z - Math.sin(a) * D); pos.y = Math.max(p.y + 0.12, roadY(pos.x, -pos.z) + 0.05);
+    look.set(p.x, p.y + 0.012, p.z);
   }
   const obstacleTop = (x, u, y, m = 0.015) => Math.max(COLL.blocked(x, u, y, m), treeTop(x, u, y, m));      // roof or crown the point is in, 0 in free air
   function hud() {
